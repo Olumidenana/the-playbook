@@ -699,11 +699,11 @@ export default function App() {
                       : 'border-[#2B3D34]/40 bg-white/85 text-[#14201A] hover:border-[#0B291E]'
                   }`}
                 >
-                  <div className="relative h-40 w-full overflow-hidden bg-[#071A13]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#071A13] sm:aspect-auto sm:h-40">
                     <img
                       src={cand.avatarUrl}
                       alt={cand.name}
-                      className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover object-[50%_20%] transition duration-300 group-hover:scale-105"
                     />
                     <span className="font-monopoly absolute bottom-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#F3D792] uppercase">
                       {cand.role}
@@ -800,12 +800,12 @@ export default function App() {
 
           {/* CLEAR VISUAL TERM PROGRESS BAR -> SHOWS EXACTLY WHEN GAME ENDS & RESULTS APPEAR */}
           <div className="mt-2 border-t border-white/10 pt-2">
-            <div className="mb-1 flex items-center justify-between text-[9px] font-bold tracking-wider uppercase">
-              <span className="text-emerald-300">Inauguration</span>
-              <span className="text-[#F5DE9E]">
-                {Math.max(0, MAX_TURNS - turn + 1)} Moves Left → 🗳️ Final Verdict & Scorecard
+            <div className="mb-1 flex items-center justify-between gap-2 text-[9px] font-bold tracking-wider uppercase">
+              <span className="shrink-0 text-emerald-300">Start</span>
+              <span className="truncate text-center text-[#F5DE9E]">
+                {Math.max(0, MAX_TURNS - turn + 1)} Moves Left → 🗳️ Verdict
               </span>
-              <span className="text-amber-300">Election Day</span>
+              <span className="shrink-0 text-amber-300">Election</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
@@ -813,7 +813,7 @@ export default function App() {
                 className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-[#F5DE9E] to-amber-400 transition-all duration-500"
               />
             </div>
-            <div className="mt-1 flex items-center justify-between text-[9px] text-slate-400">
+            <div className="mt-1 hidden items-center justify-between text-[9px] text-slate-400 sm:flex">
               <span>🎲 Dice = Real-life uncertainty (shocks hit even with plans)</span>
               <span>Ends early if Treasury = ₦0 or Senate = 0%</span>
             </div>
@@ -969,7 +969,7 @@ export default function App() {
               lastKind={lastKind}
             />
 
-            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+            <div className="hidden grid-cols-1 gap-1 sm:grid sm:grid-cols-2">
               <div className="rounded-lg border border-[#1D2E25]/20 bg-white/85 px-2.5 py-1.5 text-[10px] leading-snug text-[#16241D] shadow-sm">
                 <div className="font-monopoly text-[9px] font-bold tracking-wider text-amber-800 uppercase">
                   Aso Rock Wire
@@ -984,8 +984,8 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2.5 rounded-xl border-2 border-[#1D2E25] bg-[#0B291E] p-2 shadow-md sm:p-2.5">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1D2E25] bg-[#0B291E] p-1.5 shadow-md sm:gap-2.5 sm:p-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <PhysicalDice value={dice[0]} rolling={rolling} />
                 <PhysicalDice value={dice[1]} rolling={rolling} />
               </div>
@@ -993,11 +993,27 @@ export default function App() {
               <button
                 onClick={handleRollDice}
                 disabled={rolling || Boolean(activeTile || activeDeckCard || activeCall || specialNotice || gameOverReason)}
-                className="font-monopoly flex-1 cursor-pointer rounded-lg border-2 border-[#F5DE9E] bg-gradient-to-b from-[#E5BC64] to-[#B8862D] px-3 py-2 text-center text-sm font-bold tracking-[0.1em] text-[#111D18] uppercase shadow-[0_3px_0_#6B4C12] transition hover:brightness-105 active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-45 sm:py-2.5 sm:text-base"
+                className="font-monopoly flex-1 cursor-pointer rounded-lg border-2 border-[#F5DE9E] bg-gradient-to-b from-[#E5BC64] to-[#B8862D] px-2 py-2 text-center text-xs font-bold tracking-[0.08em] text-[#111D18] uppercase shadow-[0_3px_0_#6B4C12] transition hover:brightness-105 active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-45 sm:px-3 sm:py-2.5 sm:text-base"
               >
-                {rolling ? 'MOVING...' : 'NEXT MOVE · ROLL'}
+                {rolling ? 'MOVING...' : 'ROLL'}
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* MOBILE-ONLY CLEAN NEWS & STREET IMPACT DRAWER BELOW THE BOARD (Zero overlap on 390px phones!) */}
+        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:hidden">
+          <div className="rounded-xl border border-[#B8924A]/40 bg-[#0A1D16]/95 px-3 py-2 text-xs leading-snug text-slate-100 shadow">
+            <div className="font-monopoly text-[10px] font-bold tracking-wider text-[#F5DE9E] uppercase">
+              Aso Rock Wire
+            </div>
+            <div className="mt-0.5 font-semibold">{headline}</div>
+          </div>
+          <div className="rounded-xl border border-emerald-500/30 bg-[#0A1D16]/95 px-3 py-2 text-xs leading-snug text-emerald-100 shadow">
+            <div className="font-monopoly text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
+              Family & Street Impact
+            </div>
+            <div className="mt-0.5 italic">{citizenVoice}</div>
           </div>
         </div>
       </div>
