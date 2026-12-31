@@ -1,0 +1,859 @@
+export type TileType = 'go' | 'sector' | 'news' | 'playbook' | 'tribunal' | 'summit' | 'grid-collapse';
+
+export type SectorStatus = 'unclaimed' | 'reformed' | 'patched' | 'exploited' | 'godfather';
+
+export interface TermEra {
+  minTurn: number;
+  label: string;
+  subtitle: string;
+}
+
+export const TERM_ERAS: TermEra[] = [
+  { minTurn: 1, label: 'DAY 1 · SUBSIDY & FX SHOCK', subtitle: 'Fuel subsidy gone overnight; Naira floats.' },
+  { minTurn: 3, label: 'YEAR 1 · BAND-A & GRID COLLAPSES', subtitle: '₦225/kWh tariff hike meets 18-hour blackouts.' },
+  { minTurn: 5, label: 'YEAR 2 · COST-OF-LIVING PROTESTS', subtitle: '₦70k minimum wage vs ₦105k bag of rice.' },
+  { minTurn: 7, label: 'YEAR 3 · BUDGET PADDING & CABAL WARS', subtitle: 'Luxury SUVs, state allocations & Japa wave.' },
+  { minTurn: 9, label: 'ELECTION EVE · PALLIATIVES & IREV', subtitle: 'Exhausted voters weigh survival against hope.' },
+];
+
+export function getCurrentEra(turn: number): TermEra {
+  let era = TERM_ERAS[0];
+  for (const e of TERM_ERAS) {
+    if (turn >= e.minTurn) era = e;
+  }
+  return era;
+}
+
+export interface ColorSetDef {
+  name: string;
+  colorHex: string;
+  tileIds: number[];
+}
+
+export const COLOR_SETS: ColorSetDef[] = [
+  { name: 'Power & Oil', colorHex: '#92400E', tileIds: [1, 3] },
+  { name: 'Trade & Roads', colorHex: '#0284C7', tileIds: [4, 5] },
+  { name: 'Finance & FX', colorHex: '#DB2777', tileIds: [7, 9] },
+  { name: 'Media & Street', colorHex: '#EA580C', tileIds: [10, 11] },
+  { name: 'Security & Law', colorHex: '#DC2626', tileIds: [13, 15] },
+  { name: 'States & Cabals', colorHex: '#CA8A04', tileIds: [16, 17] },
+  { name: 'People & Future', colorHex: '#16A34A', tileIds: [19, 21, 22] },
+];
+
+export interface PresidentialCandidate {
+  id: 'reformer' | 'technocrat' | 'populist';
+  name: string;
+  role: string;
+  avatarUrl: string;
+  tagline: string;
+  startingTreasury: number;
+  startingHope: number;
+  startingMental: number;
+  startingCabal: number;
+  perk: string;
+}
+
+export const CANDIDATES: PresidentialCandidate[] = [
+  {
+    id: 'reformer',
+    name: 'Tunde Adeyemi',
+    role: 'The Reformer',
+    avatarUrl: './art/candidate-reformer.jpg',
+    tagline: '“Fix the institutions — even if the cabals fight back.”',
+    startingTreasury: 78,
+    startingHope: 74,
+    startingMental: 70,
+    startingCabal: 44,
+    perk: 'High Street Hope (+6%), tougher Senate resistance.',
+  },
+  {
+    id: 'technocrat',
+    name: 'Dr. Amina Bello',
+    role: 'The Economist',
+    avatarUrl: './art/candidate-technocrat.jpg',
+    tagline: '“Numbers don’t lie. Stabilize the Naira, power, and production.”',
+    startingTreasury: 88,
+    startingHope: 66,
+    startingMental: 66,
+    startingCabal: 54,
+    perk: 'Strongest Treasury (+₦8T) & balanced Senate respect.',
+  },
+  {
+    id: 'populist',
+    name: 'Chief Chidi Okafor',
+    role: 'The Political Insider',
+    avatarUrl: './art/candidate-populist.jpg',
+    tagline: '“You can’t govern Nigeria if the Senate locks you out on Day 1.”',
+    startingTreasury: 80,
+    startingHope: 64,
+    startingMental: 64,
+    startingCabal: 68,
+    perk: 'Strong Senate & Governors Shield (+13% Cabal Grip).',
+  },
+];
+
+export const CITIZEN_VOICES: Record<'reform' | 'palliative' | 'playbook', string[]> = {
+  reform: [
+    'Lagos Danfo Conductor: "Wait o, fuel just dropped?! Oga enter front seat, today na holiday!"',
+    'Enugu Doctor: "Hold on, let me pause my IELTS registration first — this President might actually be cooking!"',
+    'Kano Trader: "Wallahi the big men are sweating in Abuja, that’s how you know the policy is working 😂"',
+    'Abuja Corper: "First time NEPA stayed on for 14 hours straight — I almost forgot how to start my gen!"',
+  ],
+  palliative: [
+    'Mushin Auntie: "This 5kg rice fit only cook one Sunday Jollof — abeg what are we eating Monday to Saturday?!"',
+    'PH Bolt Driver: "They patched the road for TV cameras; one heavy rain and we are back to off-road swimming 💀"',
+    'Ibadan Graduate: "Another committee to investigate the previous committee? Nigeria na pure Netflix series."',
+    'Your Uncle on WhatsApp: "Good afternoon Mr. President, abeg send urgent ₦20k, palliative never reach our street."',
+  ],
+  playbook: [
+    'Berger Commuter: "₦2,500 to Island?! At this point I’m buying a bicycle and a helmet, my head dey pound."',
+    'X Trend #1: "We are arguing about tribe on Twitter while bread just quietly climbed to ₦2,200 💀"',
+    'Yaba Tech Bro: "NEPA took light right as my client said ‘are you there?’ — my mental health is on Band E."',
+    'Onitsha Trader: "Every Monday a new levy, every Friday a new excuse. Honestly, I just laugh now so I won’t cry."',
+  ],
+};
+
+export interface MoveEffect {
+  treasury: number; // in ₦ Trillions
+  hope: number; // -100..100
+  mentalHealth: number; // -100..100
+  cabalGrip: number; // -100..100 (if cabalGrip drops to 0, elites try to impeach you!)
+  headline: string;
+}
+
+export interface TileChoice {
+  kind: 'reform' | 'palliative' | 'playbook';
+  label: string;
+  desc: string;
+  costLabel: string;
+  effect: MoveEffect;
+}
+
+export interface BoardTile {
+  id: number;
+  name: string;
+  shortName: string;
+  emoji: string;
+  deedTag?: string;
+  type: TileType;
+  colorHex: string; // Monopoly color band
+  sectorGroup?: string;
+  dilemma?: string;
+  choices?: [TileChoice, TileChoice, TileChoice];
+}
+
+export interface DeckCard {
+  id: string;
+  deck: 'news' | 'playbook';
+  title: string;
+  body: string;
+  choices: [TileChoice, TileChoice];
+}
+
+/**
+ * 24-Tile Nigerian Presidential Monopoly Board (7x7 perimeter ring):
+ * 0 = Bottom-Right (GO / INAUGURATION)
+ * 1..5 = Bottom Row (Right -> Left)
+ * 6 = Bottom-Left (SENATE TRIBUNAL / JAIL)
+ * 7..11 = Left Column (Bottom -> Top)
+ * 12 = Top-Left (LONDON MEDICAL / SUMMIT — FREE PARKING)
+ * 13..17 = Top Row (Left -> Right)
+ * 18 = Top-Right (NATIONAL GRID COLLAPSE — GO TO TRIBUNAL)
+ * 19..23 = Right Column (Top -> Bottom)
+ */
+export const BOARD_TILES: BoardTile[] = [
+  {
+    id: 0,
+    name: 'INAUGURATION (GO)',
+    shortName: 'ASO ROCK GO',
+    emoji: '🦅',
+    type: 'go',
+    colorHex: '#10B981',
+  },
+  {
+    id: 1,
+    name: 'NNPC & Fuel Subsidy',
+    shortName: 'NNPC OIL',
+    emoji: '⛽',
+    type: 'sector',
+    colorHex: '#92400E',
+    sectorGroup: 'Power & Oil',
+    dilemma: 'Fuel queues stretch 3km across Lagos & Kano. Oil marketers are demanding trillions in subsidy arrears.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'End Subsidy Now & Fund CNG Transit',
+        desc: 'Painful pump shock immediately, but stops ₦14T oil-cabal leakage long term.',
+        costLabel: '-₦14T · -14 Cabal',
+        effect: { treasury: -14, hope: -4, mentalHealth: +6, cabalGrip: -14, headline: '⛽ Subsidy gone — pump queues clear, but commuters feel immediate pinch.' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Cap Pump Price at ₦650 via Emergency Credit',
+        desc: 'Protects commuters and food transport immediately while buying time for refineries.',
+        costLabel: '-₦18T · +6 Hope',
+        effect: { treasury: -18, hope: +8, mentalHealth: +4, cabalGrip: +4, headline: '⛽ Families cheer ₦650 fuel — economists warn debt servicing just spiked.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Gradual Deregulation + Petroleum Stabilization Levy',
+        desc: 'Raises immediate federal revenue to pay state allocations without borrowing.',
+        costLabel: '+₦12T · -16 Mental',
+        effect: { treasury: +12, hope: -10, mentalHealth: -14, cabalGrip: +12, headline: '😤 New fuel levies steady federal coffers while transport fares jump.' },
+      },
+    ],
+  },
+  {
+    id: 2,
+    name: 'THE PLAYBOOK',
+    shortName: 'PLAYBOOK',
+    emoji: '🃏',
+    type: 'playbook',
+    colorHex: '#6366F1',
+  },
+  {
+    id: 3,
+    name: 'National Grid (NEPA)',
+    shortName: 'NEPA GRID',
+    emoji: '⚡',
+    type: 'sector',
+    colorHex: '#92400E',
+    sectorGroup: 'Power & Oil',
+    dilemma: 'The National Grid just collapsed again. Generator importers are lobbying hard against state solar mini-grids.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Break Grid Monopoly Into State Solar Grids',
+        desc: 'Expensive upfront and angers DisCo owners, but decentralizes power permanently.',
+        costLabel: '-₦16T · +14 Mental',
+        effect: { treasury: -16, hope: +10, mentalHealth: +14, cabalGrip: -12, headline: '💡 12 states launch independent power grids — DisCo lobby furious!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Prioritize Band-A Commercial & Industrial Feeders',
+        desc: 'Keeps factories, banks, and hospitals running 20 hours/day to protect GDP.',
+        costLabel: '-₦6T · -6 Mental',
+        effect: { treasury: -6, hope: -3, mentalHealth: -6, cabalGrip: +8, headline: '⚡ Factories stay lit on Band-A while residential streets endure blackouts.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Full Cost-Reflective Tariff to Fund DisCos',
+        desc: 'Ends power subsidies overnight so DisCos can pay gas suppliers directly.',
+        costLabel: '+₦10T · -14 Mental',
+        effect: { treasury: +10, hope: -11, mentalHealth: -14, cabalGrip: +10, headline: '😡 Monthly electricity bills triple — households switch back to generators.' },
+      },
+    ],
+  },
+  {
+    id: 4,
+    name: 'Apapa & Lagos Ports',
+    shortName: 'APAPA PORT',
+    emoji: '🚢',
+    type: 'sector',
+    colorHex: '#0284C7',
+    sectorGroup: 'Trade & Roads',
+    dilemma: 'Containers are stuck for 45 days. Customs syndicates and port middlemen split billions daily.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Automate Port Clearance 100%',
+        desc: 'Single digital window, open Eastern ports too. Middlemen revolt.',
+        costLabel: '-₦10T · +10 Hope',
+        effect: { treasury: -10, hope: +10, mentalHealth: +8, cabalGrip: -12, headline: '🚢 Port clearance drops from 45 days to 72 hours!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Set Up Presidential Taskforce',
+        desc: 'Looks tough on TV for 2 weeks; bribes just move to a new gate.',
+        costLabel: '-₦5T · -2 Mental',
+        effect: { treasury: -5, hope: +2, mentalHealth: -2, cabalGrip: +4, headline: '📋 New Port Taskforce inaugurated amid skeptical sighs.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Raise Import Duties + Keep Syndicate',
+        desc: 'Squeeze importers & markets for quick revenue; food prices soar.',
+        costLabel: '+₦14T · -12 Mental',
+        effect: { treasury: +14, hope: -10, mentalHealth: -12, cabalGrip: +12, headline: '🛒 Market prices jump 35% as port levies hit traders.' },
+      },
+    ],
+  },
+  {
+    id: 5,
+    name: 'Mile 2 & Expressways',
+    shortName: 'EXPRESSWAY',
+    emoji: '🛣️',
+    type: 'sector',
+    colorHex: '#0284C7',
+    sectorGroup: 'Trade & Roads',
+    dilemma: 'Commuters lose 4 hours daily to potholes and agbero tolling. Contractors demand 200% variation fees.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Open-Bid Concrete Roads + Rail',
+        desc: 'Publish every contractor price online; ban illegal road levies.',
+        costLabel: '-₦15T · +12 Mental',
+        effect: { treasury: -15, hope: +11, mentalHealth: +12, cabalGrip: -10, headline: '🚆 Commute times slashed — public transparency hailed.' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Patch Potholes Before Election',
+        desc: 'Quick asphalt before rainy season washes it away.',
+        costLabel: '-₦7T · +3 Hope',
+        effect: { treasury: -7, hope: +3, mentalHealth: 0, cabalGrip: +3, headline: '🚧 Fresh asphalt laid on main avenues ahead of campaigns.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Award ₦10T Single-Source Deal',
+        desc: 'Pay your political financier to build a toll highway citizens can’t afford.',
+        costLabel: '+₦8T · -10 Mental',
+        effect: { treasury: +8, hope: -10, mentalHealth: -10, cabalGrip: +15, headline: '💸 Toll-gate backlash erupts as commuters feel trapped.' },
+      },
+    ],
+  },
+  {
+    id: 6,
+    name: 'SENATE TRIBUNAL',
+    shortName: 'TRIBUNAL',
+    emoji: '⚖️',
+    type: 'tribunal',
+    colorHex: '#EF4444',
+  },
+  {
+    id: 7,
+    name: 'CBN & Naira Vault',
+    shortName: 'CBN VAULT',
+    emoji: '🏦',
+    type: 'sector',
+    colorHex: '#DB2777',
+    sectorGroup: 'Finance & FX',
+    dilemma: 'The Naira is swinging wildly. Politicians are demanding cheap preferential dollars from the CBN window.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Float FX Transparently & End Preferential Windows',
+        desc: 'Closes elite arbitrage permanently, though Naira swings sharply in the short run.',
+        costLabel: '-₦12T · +10 Mental',
+        effect: { treasury: -12, hope: +6, mentalHealth: +8, cabalGrip: -14, headline: '🏦 VIP FX loophole closed — Naira wobbles before finding real footing.' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Defend the Naira With Foreign Reserves',
+        desc: 'Keeps imported goods and school fees affordable right now while reserves hold.',
+        costLabel: '-₦16T · +5 Hope',
+        effect: { treasury: -16, hope: +6, mentalHealth: +3, cabalGrip: +4, headline: '💵 CBN defends the Naira — importers relieved, reserves thin out.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Expand CBN Ways & Means + Crack Down on Speculators',
+        desc: 'Funds urgent federal salaries immediately while tightening street FX apps.',
+        costLabel: '+₦18T · -15 Mental',
+        effect: { treasury: +18, hope: -11, mentalHealth: -15, cabalGrip: +12, headline: '📉 Salaries paid on time, but liquidity surge pushes inflation to 38%.' },
+      },
+    ],
+  },
+  {
+    id: 8,
+    name: 'BREAKING NEWS!',
+    shortName: 'BREAKING',
+    emoji: '📡',
+    type: 'news',
+    colorHex: '#F59E0B',
+  },
+  {
+    id: 9,
+    name: 'FIRS & Tax House',
+    shortName: 'FIRS TAX',
+    emoji: '🧾',
+    type: 'sector',
+    colorHex: '#DB2777',
+    sectorGroup: 'Finance & FX',
+    dilemma: 'Treasury needs revenue. Billionaire monopolies evade taxes while small shops face 12 overlapping levies.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Tax Monopolies, Cut SME Levies',
+        desc: 'Automate corporate tax & protect small businesses under ₦50M.',
+        costLabel: '+₦8T · -12 Cabal',
+        effect: { treasury: +8, hope: +11, mentalHealth: +9, cabalGrip: -12, headline: '🧾 Small businesses breathe as multiple levies are scrapped!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Announce ₦50k SME Grants',
+        desc: 'Portal crashes on Day 1; 5% get paid for photo ops.',
+        costLabel: '-₦8T · +2 Hope',
+        effect: { treasury: -8, hope: +2, mentalHealth: -3, cabalGrip: +4, headline: '💻 Grant portal crashes — millions refresh in frustration.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Cybersecurity & Bank Transfer Levy',
+        desc: 'Auto-deduct from every citizen’s POS & bank transfer silently.',
+        costLabel: '+₦16T · -14 Mental',
+        effect: { treasury: +16, hope: -14, mentalHealth: -14, cabalGrip: +10, headline: '🏦 Citizens furious over surprise deductions on bank alerts.' },
+      },
+    ],
+  },
+  {
+    id: 10,
+    name: 'X / Media Trend Desk',
+    shortName: 'MEDIA DESK',
+    emoji: '📱',
+    type: 'sector',
+    colorHex: '#EA580C',
+    sectorGroup: 'Media & Street',
+    dilemma: 'A hashtag exposing hospital conditions is trending #1 nationwide. Your media aides have two laptops ready.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Go Live Unscripted + Fix It',
+        desc: 'Hold an open town hall, admit the gap, publish weekly milestones.',
+        costLabel: '-₦6T · +12 Mental',
+        effect: { treasury: -6, hope: +12, mentalHealth: +12, cabalGrip: -8, headline: '🎙️ Unscripted presidential town hall shocks cynical youth!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Hire Celebrity Influencers',
+        desc: 'Pay lifestyle skits to trend #EverythingIsFine all weekend.',
+        costLabel: '-₦5T · -5 Mental',
+        effect: { treasury: -5, hope: -3, mentalHealth: -5, cabalGrip: +5, headline: '📱 Citizens spot paid PR blitz — trust erodes further.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Bot Farm + Tribal Distraction',
+        desc: 'Flood timelines with a bitter North-vs-South argument so nobody talks about hospitals.',
+        costLabel: '-₦3T · -18 Mental',
+        effect: { treasury: -3, hope: -10, mentalHealth: -18, cabalGrip: +14, headline: '🔥 Toxic tribal war hijacks timelines; citizens feel exhausted.' },
+      },
+    ],
+  },
+  {
+    id: 11,
+    name: 'Lagos & Kano Markets',
+    shortName: 'MARKETS',
+    emoji: '🛒',
+    type: 'sector',
+    colorHex: '#EA580C',
+    sectorGroup: 'Media & Street',
+    dilemma: 'A bag of rice just hit ₦105,000. Farmers can’t reach farms due to insecurity and middlemen hoard grain.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Secure Farms + Rural Cold Storage',
+        desc: 'Protect farming corridors and connect farmers directly to city markets.',
+        costLabel: '-₦14T · +14 Mental',
+        effect: { treasury: -14, hope: +13, mentalHealth: +14, cabalGrip: -8, headline: '🌾 Food supply surges as farming corridors reopen!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Share 5kg Rice Sacks at Stadiums',
+        desc: 'Stampedes at distribution gates, but TV cameras get smiling clips.',
+        costLabel: '-₦10T · -6 Mental',
+        effect: { treasury: -10, hope: +2, mentalHealth: -6, cabalGrip: +6, headline: '🍚 Desperate crowds scramble for 5kg rice bags.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Import Duty Waiver for Cronies',
+        desc: 'Hand exclusive food import licenses to 3 loyal billionaires.',
+        costLabel: '+₦9T · -12 Mental',
+        effect: { treasury: +9, hope: -10, mentalHealth: -12, cabalGrip: +15, headline: '📉 Local farmers crushed while crony monopolies cash out.' },
+      },
+    ],
+  },
+  {
+    id: 12,
+    name: 'GLOBAL SUMMIT',
+    shortName: 'SUMMIT TRIP',
+    emoji: '✈️',
+    type: 'summit',
+    colorHex: '#38BDF8',
+  },
+  {
+    id: 13,
+    name: 'Police & Street Security',
+    shortName: 'POLICE HQ',
+    emoji: '🚨',
+    type: 'sector',
+    colorHex: '#DC2626',
+    sectorGroup: 'Security & Law',
+    dilemma: 'Citizens fear both kidnappers and extortion checkpoints. Officers earn ₦65k/month and sleep in decaying barracks.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Double Officer Pay + Bodycams',
+        desc: 'Fund welfare properly, enforce strict bodycam accountability & state policing.',
+        costLabel: '-₦15T · +14 Mental',
+        effect: { treasury: -15, hope: +13, mentalHealth: +14, cabalGrip: -10, headline: '🛡️ Extortion drops sharply as police welfare & bodycams launch!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Rename Squad & Issue Press Memo',
+        desc: 'Rebrand the unit name without changing pay or oversight.',
+        costLabel: '-₦3T · -5 Mental',
+        effect: { treasury: -3, hope: -4, mentalHealth: -5, cabalGrip: +4, headline: '🚨 Same checkpoints, new vests — street anxiety lingers.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Crack Down on Youth Protests',
+        desc: 'Use security votes to silence dissent and lock down city centers.',
+        costLabel: '-₦4T · -18 Mental',
+        effect: { treasury: -4, hope: -16, mentalHealth: -18, cabalGrip: +16, headline: '🚨 Fear spreads across cities; young people lose faith in change.' },
+      },
+    ],
+  },
+  {
+    id: 14,
+    name: 'THE PLAYBOOK',
+    shortName: 'PLAYBOOK',
+    emoji: '🃏',
+    type: 'playbook',
+    colorHex: '#6366F1',
+  },
+  {
+    id: 15,
+    name: 'EFCC & Anti-Graft',
+    shortName: 'EFCC DESK',
+    emoji: '🔍',
+    type: 'sector',
+    colorHex: '#DC2626',
+    sectorGroup: 'Security & Law',
+    dilemma: 'A leaked audit catches your own campaign financier diverting ₦80 Billion from a healthcare fund.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Let EFCC Prosecute Your Own Ally Publicly',
+        desc: 'Proves nobody is untouchable, though your party coalition threatens to fracture.',
+        costLabel: '+₦6T · -18 Cabal',
+        effect: { treasury: +6, hope: +15, mentalHealth: +12, cabalGrip: -18, headline: '⚖️ Historic shock: President’s own ally arraigned — party elders furious!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Quietly Recover Half the Funds & Accept Resignation',
+        desc: 'Recovers money fast without triggering a messy Senate crisis.',
+        costLabel: '₦0 · -7 Mental',
+        effect: { treasury: +3, hope: -5, mentalHealth: -6, cabalGrip: +5, headline: '😒 Minister resigns "on health grounds" — citizens suspect a soft landing.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Refer Case to Internal Party Committee',
+        desc: 'Protects your parliamentary majority so key national bills don’t get blocked.',
+        costLabel: '+₦10T · -16 Mental',
+        effect: { treasury: +8, hope: -14, mentalHealth: -15, cabalGrip: +16, headline: '🤐 Audit stalls in committee; citizens whisper "nothing ever changes."' },
+      },
+    ],
+  },
+  {
+    id: 16,
+    name: 'Governors’ Forum',
+    shortName: 'GOVERNORS',
+    emoji: '🏛️',
+    type: 'sector',
+    colorHex: '#CA8A04',
+    sectorGroup: 'States & Cabals',
+    dilemma: '36 Governors want double FAAC allocation with zero local government autonomy before they back your bills.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Direct LGA Funding + Open Ledger',
+        desc: 'Send funds directly to 774 LGAs with public dashboards.',
+        costLabel: '-₦8T · -15 Cabal',
+        effect: { treasury: -8, hope: +13, mentalHealth: +10, cabalGrip: -15, headline: '🏛️ Grassroots celebrate direct LGA funding — governors furious!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Split Difference Behind Closed Doors',
+        desc: 'Give them half what they asked to keep Senate quiet.',
+        costLabel: '-₦12T · -3 Mental',
+        effect: { treasury: -12, hope: -2, mentalHealth: -3, cabalGrip: +8, headline: '🤝 Quiet Abuja compromise averts governor standoff.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Buy Loyalty With Security Votes',
+        desc: 'Release unaccounted billions to every governor who delivers votes.',
+        costLabel: '-₦16T · +20 Cabal',
+        effect: { treasury: -16, hope: -12, mentalHealth: -12, cabalGrip: +20, headline: '💰 Unaudited billions flow to states; rural clinics stay empty.' },
+      },
+    ],
+  },
+  {
+    id: 17,
+    name: 'National Assembly',
+    shortName: 'NASS',
+    emoji: '📜',
+    type: 'sector',
+    colorHex: '#CA8A04',
+    sectorGroup: 'States & Cabals',
+    dilemma: 'Lawmakers inserted ₦120B for luxury SUVs into your Education & Mental Health Budget.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Veto the SUVs & Publish the Budget Line by Line',
+        desc: 'Defends taxpayers openly, risking a months-long budget shutdown by lawmakers.',
+        costLabel: '+₦8T · -16 Cabal',
+        effect: { treasury: +8, hope: +14, mentalHealth: +11, cabalGrip: -16, headline: '📜 President vetoes SUVs — citizens cheer as NASS threatens shutdown!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Negotiate Locally Assembled Vehicles & Pass Fast',
+        desc: 'Cuts cost in half so the national budget takes effect on Monday morning.',
+        costLabel: '-₦6T · -4 Mental',
+        effect: { treasury: -6, hope: -2, mentalHealth: -3, cabalGrip: +6, headline: '🚘 Compromise budget passes on time with local fleet deal.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Sign Full Budget to Secure Emergency Security Bills',
+        desc: 'Gives lawmakers their fleet in exchange for passing your economic reforms.',
+        costLabel: '-₦14T · -14 Mental',
+        effect: { treasury: -14, hope: -13, mentalHealth: -14, cabalGrip: +18, headline: '😤 Outrage as lawmakers’ convoy rolls past underfunded clinics.' },
+      },
+    ],
+  },
+  {
+    id: 18,
+    name: 'GRID COLLAPSE!',
+    shortName: 'BLACKOUT!',
+    emoji: '💥',
+    type: 'grid-collapse',
+    colorHex: '#F97316',
+  },
+  {
+    id: 19,
+    name: 'ASUU & Universities',
+    shortName: 'ASUU / UNI',
+    emoji: '🎓',
+    type: 'sector',
+    colorHex: '#16A34A',
+    sectorGroup: 'People & Future',
+    dilemma: 'Public universities have been shut for 4 months. Students are losing years and slipping into depression.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Fund Research + End Strikes Permanently',
+        desc: 'Honor lecturer pay, modernize labs, ban foreign school junkets for officials.',
+        costLabel: '-₦14T · +15 Mental',
+        effect: { treasury: -14, hope: +14, mentalHealth: +15, cabalGrip: -8, headline: '🎓 Campuses reopen with upgraded labs — youth hope surges!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Loan Scheme Without Fixing Campuses',
+        desc: 'Announce student loans while lecturers still threaten another strike.',
+        costLabel: '-₦6T · +1 Hope',
+        effect: { treasury: -6, hope: +1, mentalHealth: -2, cabalGrip: +4, headline: '🎓 Students debate loan terms while hostels lack water.' },
+      },
+      {
+        kind: 'playbook',
+        label: '"No Work, No Pay" + Court Order',
+        desc: 'Crush the union in court while officials’ kids graduate abroad.',
+        costLabel: '+₦4T · -15 Mental',
+        effect: { treasury: +4, hope: -13, mentalHealth: -15, cabalGrip: +10, headline: '✈️ "Japa" searches hit record high among Nigerian students.' },
+      },
+    ],
+  },
+  {
+    id: 20,
+    name: 'BREAKING NEWS!',
+    shortName: 'BREAKING',
+    emoji: '📡',
+    type: 'news',
+    colorHex: '#F59E0B',
+  },
+  {
+    id: 21,
+    name: 'General Hospitals',
+    shortName: 'HOSPITALS',
+    emoji: '🏥',
+    type: 'sector',
+    colorHex: '#16A34A',
+    sectorGroup: 'People & Future',
+    dilemma: '60% of young doctors are leaving for the UK & Canada. Mental health clinics barely exist in most states.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Triple Health Pay + Free Mental Clinics',
+        desc: 'Fund primary care & mental wellness in every LGA; ban medical tourism for officials.',
+        costLabel: '-₦15T · +18 Mental',
+        effect: { treasury: -15, hope: +14, mentalHealth: +18, cabalGrip: -10, headline: '🏥 Doctors return home as 774 community clinics open!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Build 1 Flagship Hospital in Abuja',
+        desc: 'Great ribbon-cutting photos, zero help for rural citizens.',
+        costLabel: '-₦9T · +2 Hope',
+        effect: { treasury: -9, hope: +2, mentalHealth: -3, cabalGrip: +5, headline: '✂️ President commissions VIP Abuja hospital wing.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Pass Law Blocking Doctors Leaving',
+        desc: 'Try to trap doctors by force instead of fixing pay or equipment.',
+        costLabel: '+₦2T · -14 Mental',
+        effect: { treasury: +2, hope: -12, mentalHealth: -14, cabalGrip: +8, headline: '🩺 Medical workers furious — burnout & departures accelerate.' },
+      },
+    ],
+  },
+  {
+    id: 22,
+    name: 'Tech & Youth Economy',
+    shortName: 'YOUTH TECH',
+    emoji: '💻',
+    type: 'sector',
+    colorHex: '#16A34A',
+    sectorGroup: 'People & Future',
+    dilemma: 'Young builders earn dollars remotely but face laptop harassment, erratic power, and sudden fintech freezes.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Protect Digital Builders + Fibre Grid',
+        desc: 'End laptop profiling, clear fintech rules, invest in nationwide broadband.',
+        costLabel: '-₦10T · +14 Mental',
+        effect: { treasury: -10, hope: +14, mentalHealth: +14, cabalGrip: -6, headline: '💻 Youth tech exports boom — remote workers feel seen!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Host Aso Rock Youth Summit',
+        desc: 'Hashtags, jollof rice, and selfies — zero policy changes.',
+        costLabel: '-₦4T · -2 Mental',
+        effect: { treasury: -4, hope: +1, mentalHealth: -2, cabalGrip: +4, headline: '📸 Youth summit trends for 1 day; nothing changes on Monday.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Tax Remote Dollars at 30%',
+        desc: 'Freeze accounts to force FX conversion at artificial rates.',
+        costLabel: '+₦14T · -16 Mental',
+        effect: { treasury: +14, hope: -15, mentalHealth: -16, cabalGrip: +10, headline: '💻 Tech talents relocate abroad en masse after account freezes.' },
+      },
+    ],
+  },
+  {
+    id: 23,
+    name: 'ELECTION WAR CHEST',
+    shortName: 'BALLOT EVE',
+    emoji: '🗳️',
+    type: 'sector',
+    colorHex: '#7C3AED',
+    sectorGroup: 'Aso Rock Endgame',
+    dilemma: 'Polls show your re-election is razor-close. Your chief strategist slides a secret folder across the mahogany desk.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Mandate Real-Time Electronic Results',
+        desc: 'Protect INEC independence and let citizens’ real verdict stand.',
+        costLabel: '-₦6T · +16 Hope',
+        effect: { treasury: -6, hope: +16, mentalHealth: +14, cabalGrip: -18, headline: '🗳️ Transparent electronic results restore faith in the ballot!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Last-Week ₦25k Citizen Transfer',
+        desc: 'Empty the treasury 48 hours before voting day to sway tired minds.',
+        costLabel: '-₦18T · +4 Hope',
+        effect: { treasury: -18, hope: +4, mentalHealth: -6, cabalGrip: +8, headline: '💸 Election-week alerts hit phones — voters feel conflicted.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Deploy "Voter Fatigue" Suppression',
+        desc: 'Spread fear, delay logistics in strongholds, make 60% stay home.',
+        costLabel: '-₦5T · -22 Mental',
+        effect: { treasury: -5, hope: -20, mentalHealth: -22, cabalGrip: +20, headline: '🌑 Exhausted citizens stay indoors as apathy wins the day.' },
+      },
+    ],
+  },
+];
+
+export const BREAKING_NEWS_CARDS: DeckCard[] = [
+  {
+    id: 'news-1',
+    deck: 'news',
+    title: '📡 BREAKING: Viral Voice Note Leaks!',
+    body: 'A 90-second WhatsApp audio claiming food prices will triple next week is sweeping every family group chat.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Publish Live Commodity Data',
+        desc: 'Calm panic transparently with verified supply numbers.',
+        costLabel: '-₦2T · +8 Mental',
+        effect: { treasury: -2, hope: +6, mentalHealth: +8, cabalGrip: -3, headline: '📊 Transparent briefing cools WhatsApp panic.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Let Panic Distract From Budget',
+        desc: 'Say nothing — anxious citizens stop asking about the Senate SUVs.',
+        costLabel: '₦0 · -12 Mental',
+        effect: { treasury: 0, hope: -8, mentalHealth: -12, cabalGrip: +8, headline: '😰 Panic buying drains families while headlines move on.' },
+      },
+    ],
+  },
+  {
+    id: 'news-2',
+    deck: 'news',
+    title: '📡 BREAKING: Diaspora Remittances Dip',
+    body: 'Nigerians abroad are stressed from "black tax" requests as local living costs climb.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Launch Diaspora Infrastructure Bond',
+        desc: 'Audited dollar bond with real returns & zero middlemen.',
+        costLabel: '+₦10T · +6 Hope',
+        effect: { treasury: +10, hope: +6, mentalHealth: +6, cabalGrip: -5, headline: '🌍 Diaspora investors back audited home infrastructure!' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Blame Diaspora for "Bad PR"',
+        desc: 'Attack critics abroad on state TV to rally loyalists.',
+        costLabel: '₦0 · -10 Mental',
+        effect: { treasury: 0, hope: -7, mentalHealth: -10, cabalGrip: +7, headline: '📺 State TV feud divides families at home and abroad.' },
+      },
+    ],
+  },
+];
+
+export const PLAYBOOK_CARDS: DeckCard[] = [
+  {
+    id: 'pb-1',
+    deck: 'playbook',
+    title: '🃏 THE PLAYBOOK: "Emotional Exhaustion"',
+    body: 'Your spin doctor smiles: "Sir, if citizens are too tired from daily survival, they won’t organize or vote. Shall we drop a 3-day controversy?"',
+    choices: [
+      {
+        kind: 'playbook',
+        label: 'Run the Distraction Playbook',
+        desc: 'Gain instant elite control while draining public mental clarity.',
+        costLabel: '+14 Cabal · -15 Mental',
+        effect: { treasury: -2, hope: -10, mentalHealth: -15, cabalGrip: +14, headline: '🎭 Manufactured drama consumes timelines for 72 hours.' },
+      },
+      {
+        kind: 'reform',
+        label: 'Tear Up the Folder & Reject It',
+        desc: 'Refuse psychological manipulation. Your strategist warns you’ll look weak.',
+        costLabel: '-8 Cabal · +10 Mental',
+        effect: { treasury: 0, hope: +8, mentalHealth: +10, cabalGrip: -8, headline: '🧭 Aso Rock refuses spin war — citizens sense rare honesty.' },
+      },
+    ],
+  },
+  {
+    id: 'pb-2',
+    deck: 'playbook',
+    title: '🃏 THE PLAYBOOK: "Stomach Infrastructure"',
+    body: 'A party godfather offers to deliver 3 states instantly if you divert ₦12T from mental health & schools into branded rice bags.',
+    choices: [
+      {
+        kind: 'playbook',
+        label: 'Sign the Rice Deal',
+        desc: 'Secure the godfather’s loyalty at the cost of long-term dignity.',
+        costLabel: '-₦12T · +16 Cabal',
+        effect: { treasury: -12, hope: -6, mentalHealth: -12, cabalGrip: +16, headline: '🍚 Branded campaign bags flood streets; clinics stay dry.' },
+      },
+      {
+        kind: 'reform',
+        label: 'Keep the ₦12T in Schools & Clinics',
+        desc: 'Risk losing the godfather’s states to protect the future.',
+        costLabel: '-10 Cabal · +10 Mental',
+        effect: { treasury: 0, hope: +9, mentalHealth: +10, cabalGrip: -10, headline: '🏥 Health & school funds protected despite godfather threats.' },
+      },
+    ],
+  },
+];
+
+/** Maps board tile index (0..23) to its (row, col) in a 7x7 Monopoly grid (1-indexed CSS Grid) */
+export function getTileGridPos(index: number): { row: number; col: number } {
+  if (index <= 6) return { row: 7, col: 7 - index }; // Bottom: right -> left
+  if (index <= 12) return { row: 7 - (index - 6), col: 1 }; // Left: bottom -> top
+  if (index <= 18) return { row: 1, col: 1 + (index - 12) }; // Top: left -> right
+  return { row: 1 + (index - 18), col: 7 }; // Right: top -> bottom
+}

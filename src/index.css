@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior: none;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-monopoly {
+  font-family: 'Oswald', sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Rich Aso Rock Mahogany & Baize Felt Tabletop */
+.tabletop-bg {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(16, 85, 58, 0.32) 0%, rgba(7, 22, 17, 0.92) 68%, #040c09 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+}
+
+/* Authentic Classic Monopoly Linen Board Surface */
+.monopoly-board-surface {
+  background:
+    radial-gradient(circle at 50% 50%, #f3f7ee 0%, #e4eee0 65%, #d6e4d2 100%);
+  box-shadow:
+    0 28px 65px rgba(0, 0, 0, 0.72),
+    0 0 0 4px #1d2b24,
+    0 0 0 8px #b8924a,
+    0 0 0 11px #14201a;
+}
+
+.monopoly-tile-paper {
+  background: linear-gradient(180deg, #fafcf8 0%, #eff4ec 100%);
+}
+
+@keyframes dice-tumble {
+  0% { transform: rotate(0deg) translateY(0px) scale(1); }
+  25% { transform: rotate(-18deg) translateY(-4px) scale(1.08); }
+  50% { transform: rotate(15deg) translateY(2px) scale(0.95); }
+  75% { transform: rotate(-10deg) translateY(-3px) scale(1.04); }
+  100% { transform: rotate(0deg) translateY(0px) scale(1); }
+}
+
+.animate-dice-tumble {
+  animation: dice-tumble 0.24s ease-in-out infinite;
+}
+
+@keyframes token-hop {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-6px) scale(1.12); }
+}
+
+.animate-token-hop {
+  animation: token-hop 0.28s ease-out;
+}
