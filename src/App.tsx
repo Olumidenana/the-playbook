@@ -45,6 +45,13 @@ import {
   getTileGridPos,
 } from './data/boardData';
 import { CitizenPulseCanvas } from './components/CitizenPulseCanvas';
+import {
+  CustomPresidentAvatar,
+  CustomPresidentConfig,
+  HAIR_STYLES,
+  OUTFIT_COLORS,
+  SKIN_TONES,
+} from './components/CustomPresidentAvatar';
 import { LiveCallEvent, LiveCallModal } from './components/LiveCallModal';
 import { PhysicalDice } from './components/PhysicalDice';
 import { downloadPresidentialScorecard } from './components/ScorecardDownload';
@@ -220,7 +227,15 @@ function getShuffledChoices<T>(choices: readonly T[], seed: number): T[] {
 }
 
 export default function App() {
+  const [builderMode, setBuilderMode] = useState<'preset' | 'custom'>('preset');
   const [selectedCandidate, setSelectedCandidate] = useState<PresidentialCandidate>(CANDIDATES[0]);
+  const [customConfig, setCustomConfig] = useState<CustomPresidentConfig>({
+    name: 'Your Name',
+    skinTone: SKIN_TONES[1].hex,
+    hair: 'afro',
+    outfitColor: OUTFIT_COLORS[0].hex,
+    backgroundId: 'reformer',
+  });
   const [started, setStarted] = useState(false);
   const [turn, setTurn] = useState(1);
   const [tokenPos, setTokenPos] = useState(0);
@@ -285,22 +300,43 @@ export default function App() {
     return null;
   }).filter((m): m is NonNullable<typeof m> => Boolean(m));
 
-  const startWithCandidate = (cand: PresidentialCandidate) => {
-    setSelectedCandidate(cand);
+  const activePlayerName =
+    builderMode === 'custom'
+      ? customConfig.name.trim() || 'Citizen President'
+      : selectedCandidate.name;
+
+  const renderPresidentAvatar = (className = 'h-full w-full') =>
+    builderMode === 'custom' ? (
+      <CustomPresidentAvatar config={customConfig} className={className} />
+    ) : (
+      <img
+        src={selectedCandidate.avatarUrl}
+        alt={selectedCandidate.name}
+        className={`${className} object-cover object-[50%_20%]`}
+      />
+    );
+
+  const startWithActiveCharacter = () => {
+    const baseCand =
+      builderMode === 'custom'
+        ? CANDIDATES.find((c) => c.id === customConfig.backgroundId) ?? CANDIDATES[0]
+        : selectedCandidate;
+    const displayName = activePlayerName;
+
     setTurn(1);
     setTokenPos(0);
     setGodfatherPos(12);
     setRolling(false);
-    setTreasury(cand.startingTreasury);
-    setHope(cand.startingHope);
-    setMentalHealth(cand.startingMental);
-    setCabalGrip(cand.startingCabal);
+    setTreasury(baseCand.startingTreasury);
+    setHope(baseCand.startingHope);
+    setMentalHealth(baseCand.startingMental);
+    setCabalGrip(baseCand.startingCabal);
     setFuelPrice(1050);
     setRicePrice(98000);
     setDollarRate(1580);
     setPowerMw(4200);
     setSectorStatus({});
-    setHeadline(`${cand.name} sworn in at Eagle Square — tap NEXT MOVE to govern Nigeria.`);
+    setHeadline(`${displayName} sworn in at Eagle Square — tap ROLL to govern Nigeria.`);
     setCitizenVoice(
       'Your Family Group Chat: "Fuel is ₦1,050/L and rice is ₦98,000. Let’s see if your policies actually reach our table."'
     );
@@ -685,51 +721,180 @@ export default function App() {
             </div>
           </div>
 
-          {/* 3D Afro-Toon Candidate Picker */}
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {CANDIDATES.map((cand) => {
-              const active = selectedCandidate.id === cand.id;
-              return (
-                <button
-                  key={cand.id}
-                  onClick={() => setSelectedCandidate(cand)}
-                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 text-left transition ${
-                    active
-                      ? 'border-[#0B291E] bg-[#0B291E] text-white shadow-xl ring-2 ring-[#D99B26]'
-                      : 'border-[#2B3D34]/40 bg-white/85 text-[#14201A] hover:border-[#0B291E]'
-                  }`}
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#071A13] sm:aspect-auto sm:h-40">
-                    <img
-                      src={cand.avatarUrl}
-                      alt={cand.name}
-                      className="h-full w-full object-cover object-[50%_20%] transition duration-300 group-hover:scale-105"
-                    />
-                    <span className="font-monopoly absolute bottom-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#F3D792] uppercase">
-                      {cand.role}
-                    </span>
-                  </div>
-                  <div className="p-3">
-                    <div className="font-monopoly text-base font-bold tracking-wide uppercase">
-                      {cand.name}
-                    </div>
-                    <p className={`mt-0.5 text-[11px] italic ${active ? 'text-emerald-200' : 'text-[#44584E]'}`}>
-                      {cand.tagline}
-                    </p>
-                    <p className={`mt-1.5 text-[10px] font-bold ${active ? 'text-[#F3D792]' : 'text-emerald-800'}`}>
-                      {cand.perk}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
+          {/* PICK PRESET vs MAKE YOUR OWN PRESIDENT TOGGLE */}
+          <div className="mt-5 flex items-center justify-center gap-2">
+            <button
+              onClick={() => setBuilderMode('preset')}
+              className={`font-monopoly cursor-pointer rounded-xl border-2 px-4 py-2 text-xs font-bold tracking-wider uppercase transition ${
+                builderMode === 'preset'
+                  ? 'border-[#0B291E] bg-[#0B291E] text-[#F3D792]'
+                  : 'border-[#2B3D34]/35 bg-white/80 text-[#23332B] hover:bg-white'
+              }`}
+            >
+              Pick a Candidate
+            </button>
+            <button
+              onClick={() => setBuilderMode('custom')}
+              className={`font-monopoly cursor-pointer rounded-xl border-2 px-4 py-2 text-xs font-bold tracking-wider uppercase transition ${
+                builderMode === 'custom'
+                  ? 'border-[#0B291E] bg-[#0B291E] text-[#F3D792]'
+                  : 'border-[#2B3D34]/35 bg-white/80 text-[#23332B] hover:bg-white'
+              }`}
+            >
+              ✨ Make Your Own President
+            </button>
           </div>
 
+          {builderMode === 'preset' ? (
+            /* 3D Afro-Toon Candidate Picker */
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {CANDIDATES.map((cand) => {
+                const active = selectedCandidate.id === cand.id;
+                return (
+                  <button
+                    key={cand.id}
+                    onClick={() => setSelectedCandidate(cand)}
+                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 text-left transition ${
+                      active
+                        ? 'border-[#0B291E] bg-[#0B291E] text-white shadow-xl ring-2 ring-[#D99B26]'
+                        : 'border-[#2B3D34]/40 bg-white/85 text-[#14201A] hover:border-[#0B291E]'
+                    }`}
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#071A13] sm:aspect-auto sm:h-40">
+                      <img
+                        src={cand.avatarUrl}
+                        alt={cand.name}
+                        className="h-full w-full object-cover object-[50%_20%] transition duration-300 group-hover:scale-105"
+                      />
+                      <span className="font-monopoly absolute bottom-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#F3D792] uppercase">
+                        {cand.role}
+                      </span>
+                    </div>
+                    <div className="p-3">
+                      <div className="font-monopoly text-base font-bold tracking-wide uppercase">
+                        {cand.name}
+                      </div>
+                      <p className={`mt-0.5 text-[11px] italic ${active ? 'text-emerald-200' : 'text-[#44584E]'}`}>
+                        {cand.tagline}
+                      </p>
+                      <p className={`mt-1.5 text-[10px] font-bold ${active ? 'text-[#F3D792]' : 'text-emerald-800'}`}>
+                        {cand.perk}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            /* CUSTOM PRESIDENT CHARACTER CREATOR */
+            <div className="mt-4 grid grid-cols-1 items-center gap-4 rounded-2xl border-2 border-[#1D2E25]/30 bg-white/90 p-4 text-left sm:grid-cols-12">
+              <div className="flex flex-col items-center sm:col-span-4">
+                <div className="h-36 w-36 overflow-hidden rounded-2xl border-4 border-[#0B291E] shadow-lg ring-2 ring-[#D99B26]">
+                  <CustomPresidentAvatar config={customConfig} />
+                </div>
+                <input
+                  type="text"
+                  maxLength={22}
+                  value={customConfig.name}
+                  onChange={(e) => setCustomConfig((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Enter your name"
+                  className="mt-2.5 w-full rounded-lg border-2 border-[#1D2E25]/30 bg-[#FAFBF7] px-2.5 py-1.5 text-center font-monopoly text-sm font-bold text-[#111D18] uppercase focus:border-[#0B291E] focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-2.5 text-[11px] sm:col-span-8">
+                <div>
+                  <div className="font-monopoly text-[10px] font-bold tracking-wider text-[#34463D] uppercase">
+                    Skin Tone
+                  </div>
+                  <div className="mt-1 flex gap-2">
+                    {SKIN_TONES.map((st) => (
+                      <button
+                        key={st.hex}
+                        onClick={() => setCustomConfig((p) => ({ ...p, skinTone: st.hex }))}
+                        style={{ backgroundColor: st.hex }}
+                        className={`h-7 w-7 cursor-pointer rounded-full border-2 transition ${
+                          customConfig.skinTone === st.hex
+                            ? 'scale-110 border-[#0B291E] ring-2 ring-[#D99B26]'
+                            : 'border-white shadow'
+                        }`}
+                        title={st.label}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="font-monopoly text-[10px] font-bold tracking-wider text-[#34463D] uppercase">
+                    Hair / Traditional Cap
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {HAIR_STYLES.map((h) => (
+                      <button
+                        key={h.id}
+                        onClick={() => setCustomConfig((p) => ({ ...p, hair: h.id }))}
+                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          customConfig.hair === h.id
+                            ? 'border-[#0B291E] bg-[#0B291E] text-[#F3D792]'
+                            : 'border-[#CBD5CE] bg-white text-[#23332B] hover:bg-[#ECF3E8]'
+                        }`}
+                      >
+                        {h.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="font-monopoly text-[10px] font-bold tracking-wider text-[#34463D] uppercase">
+                    Presidential Outfit Color
+                  </div>
+                  <div className="mt-1 flex gap-2">
+                    {OUTFIT_COLORS.map((oc) => (
+                      <button
+                        key={oc.hex}
+                        onClick={() => setCustomConfig((p) => ({ ...p, outfitColor: oc.hex }))}
+                        style={{ backgroundColor: oc.hex }}
+                        className={`h-7 w-7 cursor-pointer rounded-full border-2 transition ${
+                          customConfig.outfitColor === oc.hex
+                            ? 'scale-110 border-[#0B291E] ring-2 ring-[#D99B26]'
+                            : 'border-slate-300 shadow'
+                        }`}
+                        title={oc.label}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="font-monopoly text-[10px] font-bold tracking-wider text-[#34463D] uppercase">
+                    Starting Strength
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {CANDIDATES.map((bg) => (
+                      <button
+                        key={bg.id}
+                        onClick={() => setCustomConfig((p) => ({ ...p, backgroundId: bg.id }))}
+                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          customConfig.backgroundId === bg.id
+                            ? 'border-[#0B291E] bg-[#0B291E] text-[#F3D792]'
+                            : 'border-[#CBD5CE] bg-white text-[#23332B] hover:bg-[#ECF3E8]'
+                        }`}
+                      >
+                        {bg.role}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           <button
-            onClick={() => startWithCandidate(selectedCandidate)}
-            className="font-monopoly mt-6 w-full cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] py-3.5 text-base font-bold tracking-[0.14em] text-[#F3D792] uppercase shadow-[0_5px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px]"
+            onClick={startWithActiveCharacter}
+            className="font-monopoly mt-5 w-full cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] py-3.5 text-base font-bold tracking-[0.14em] text-[#F3D792] uppercase shadow-[0_5px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px]"
           >
-            TAKE OATH AS {selectedCandidate.name} →
+            TAKE OATH AS {activePlayerName} →
           </button>
         </div>
       </div>
@@ -746,14 +911,12 @@ export default function App() {
         <header className="mb-2.5 rounded-xl border border-[#B8924A]/50 bg-[#0A1D16]/95 px-3 py-2 text-slate-100 shadow-lg">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <img
-                src={selectedCandidate.avatarUrl}
-                alt={selectedCandidate.name}
-                className="h-9 w-9 rounded-lg border-2 border-[#E6C57A] object-cover object-top"
-              />
+              <div className="h-9 w-9 overflow-hidden rounded-lg border-2 border-[#E6C57A]">
+                {renderPresidentAvatar()}
+              </div>
               <div>
                 <div className="font-monopoly text-sm font-bold tracking-widest text-[#F5DE9E] uppercase">
-                  PRES. {selectedCandidate.name}
+                  PRES. {activePlayerName}
                 </div>
                 <div className="text-[10px] font-semibold text-emerald-300">
                   TURN {Math.min(turn, MAX_TURNS)}/{MAX_TURNS} · {currentEra.label}
@@ -910,11 +1073,7 @@ export default function App() {
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-0.5 bg-amber-300/15">
                     {isPresidentHere && (
                       <div className="animate-token-hop h-6 w-6 overflow-hidden rounded-full border-2 border-[#16231C] shadow-[0_3px_6px_rgba(0,0,0,0.5)] ring-2 ring-[#F5DE9E] sm:h-9 sm:w-9">
-                        <img
-                          src={selectedCandidate.avatarUrl}
-                          alt={selectedCandidate.name}
-                          className="h-full w-full object-cover object-top"
-                        />
+                        {renderPresidentAvatar()}
                       </div>
                     )}
                     {isGodfatherHere && (
@@ -1141,11 +1300,9 @@ export default function App() {
             <div className="mt-4 rounded-xl border-2 border-[#1A2921] bg-[#0B291E] p-4 text-white">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img
-                    src={selectedCandidate.avatarUrl}
-                    alt={selectedCandidate.name}
-                    className="h-14 w-14 rounded-xl border-2 border-[#E6C57A] object-cover object-top"
-                  />
+                  <div className="h-14 w-14 overflow-hidden rounded-xl border-2 border-[#E6C57A]">
+                    {renderPresidentAvatar()}
+                  </div>
                   <div>
                     <div className="font-monopoly text-[10px] font-bold tracking-widest text-[#F3D792]">
                       {archetype.badge}
@@ -1255,7 +1412,7 @@ export default function App() {
               <button
                 onClick={() =>
                   downloadPresidentialScorecard({
-                    candidateName: selectedCandidate.name,
+                    candidateName: activePlayerName,
                     grade: finalGrade,
                     archetypeTitle: archetype.title,
                     archetypeBadge: archetype.badge,
