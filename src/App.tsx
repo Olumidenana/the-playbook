@@ -44,6 +44,7 @@ import {
   SectorStatus,
   TileChoice,
   computeIdealNigeriaProgress,
+  evaluateIdealNigeriaTargets,
   formatTenureQuarter,
   getCurrentEra,
   getTileGridPos,
@@ -875,82 +876,121 @@ export default function App() {
           </div>
 
           {/* STEP 1: DESIGN YOUR OWN IDEAL NIGERIA TARGETS BEFORE PICKING YOUR CANDIDATE! */}
-          <div className="mt-4 rounded-xl border-2 border-[#0B291E]/35 bg-white/90 p-3.5 text-left shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-monopoly text-xs font-bold tracking-wider text-[#0B291E] uppercase">
-                STEP 1 · DESIGN YOUR IDEAL NIGERIA (SET YOUR 4-YEAR PROMISE FIGURES)
-              </span>
-              <span className="rounded bg-[#0B291E] px-2 py-0.5 font-monopoly text-[10px] font-bold text-[#F3D792] uppercase">
-                {idealTargets.fuel <= 650 && idealTargets.rice <= 60000 && idealTargets.powerMw >= 9500
-                  ? '🔥 MIRACLE PROMISE (HARD MODE)'
-                  : idealTargets.fuel <= 800 && idealTargets.rice <= 72000
-                    ? '⚡ BOLD REFORM TARGET'
-                    : '🎯 REALISTIC TARGET'}
-              </span>
-            </div>
-            <div className="mt-2.5 grid grid-cols-2 gap-3 text-[11px] sm:grid-cols-4">
-              <div>
-                <div className="flex justify-between font-bold text-[#14201A]">
-                  <span>⛽ Fuel Goal</span>
-                  <span className="font-monopoly text-emerald-800">₦{idealTargets.fuel}/L</span>
+          {(() => {
+            const evalResult = evaluateIdealNigeriaTargets(idealTargets);
+            const badgeStyle =
+              evalResult.tone === 'bad'
+                ? 'bg-rose-700 text-white'
+                : evalResult.tone === 'warn'
+                  ? 'bg-amber-600 text-white'
+                  : evalResult.tone === 'miracle'
+                    ? 'bg-gradient-to-r from-amber-500 to-rose-600 text-white'
+                    : evalResult.tone === 'bold'
+                      ? 'bg-emerald-700 text-[#F3D792]'
+                      : 'bg-[#0B291E] text-[#F3D792]';
+            const labelColor = (tone: 'bad' | 'warn' | 'good' | 'bold') =>
+              tone === 'bad'
+                ? 'text-rose-700'
+                : tone === 'warn'
+                  ? 'text-amber-700'
+                  : tone === 'bold'
+                    ? 'text-emerald-800'
+                    : 'text-sky-800';
+
+            return (
+              <div className="mt-4 rounded-xl border-2 border-[#0B291E]/35 bg-white/90 p-3.5 text-left shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-monopoly text-xs font-bold tracking-wider text-[#0B291E] uppercase">
+                    STEP 1 · DESIGN YOUR IDEAL NIGERIA (YOUR 4-YEAR PROMISE)
+                  </span>
+                  <span className={`rounded px-2 py-0.5 font-monopoly text-[10px] font-bold uppercase ${badgeStyle}`}>
+                    {evalResult.badge}
+                  </span>
                 </div>
-                <input
-                  type="range"
-                  min={550}
-                  max={1000}
-                  step={50}
-                  value={idealTargets.fuel}
-                  onChange={(e) => setIdealTargets((p) => ({ ...p, fuel: Number(e.target.value) }))}
-                  className="mt-1 h-1.5 w-full cursor-pointer accent-emerald-700"
-                />
-              </div>
-              <div>
-                <div className="flex justify-between font-bold text-[#14201A]">
-                  <span>🍚 Food &amp; Agric</span>
-                  <span className="font-monopoly text-emerald-800">₦{(idealTargets.rice / 1000).toFixed(0)}k</span>
+                <p
+                  className={`mt-1 text-[11px] font-semibold ${
+                    evalResult.tone === 'bad' ? 'text-rose-800' : 'text-[#3A4D44]'
+                  }`}
+                >
+                  {evalResult.comment}
+                </p>
+                <div className="mt-2.5 grid grid-cols-2 gap-3 text-[11px] sm:grid-cols-4">
+                  <div>
+                    <div className="flex justify-between font-bold text-[#14201A]">
+                      <span>⛽ Fuel Goal</span>
+                      <span className="font-monopoly text-emerald-800">₦{idealTargets.fuel}/L</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={500}
+                      max={1000}
+                      step={50}
+                      value={idealTargets.fuel}
+                      onChange={(e) => setIdealTargets((p) => ({ ...p, fuel: Number(e.target.value) }))}
+                      className="mt-1 h-1.5 w-full cursor-pointer accent-emerald-700"
+                    />
+                    <div className={`mt-0.5 text-[9.5px] font-bold ${labelColor(evalResult.fuel.tone)}`}>
+                      {evalResult.fuel.label}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between font-bold text-[#14201A]">
+                      <span>🍚 Food &amp; Agric</span>
+                      <span className="font-monopoly text-emerald-800">₦{(idealTargets.rice / 1000).toFixed(0)}k</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={45000}
+                      max={95000}
+                      step={5000}
+                      value={idealTargets.rice}
+                      onChange={(e) => setIdealTargets((p) => ({ ...p, rice: Number(e.target.value) }))}
+                      className="mt-1 h-1.5 w-full cursor-pointer accent-amber-600"
+                    />
+                    <div className={`mt-0.5 text-[9.5px] font-bold ${labelColor(evalResult.rice.tone)}`}>
+                      {evalResult.rice.label}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between font-bold text-[#14201A]">
+                      <span>⚡ Power &amp; Edu</span>
+                      <span className="font-monopoly text-emerald-800">{(idealTargets.powerMw / 1000).toFixed(1)}k MW</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5000}
+                      max={12000}
+                      step={500}
+                      value={idealTargets.powerMw}
+                      onChange={(e) => setIdealTargets((p) => ({ ...p, powerMw: Number(e.target.value) }))}
+                      className="mt-1 h-1.5 w-full cursor-pointer accent-sky-600"
+                    />
+                    <div className={`mt-0.5 text-[9.5px] font-bold ${labelColor(evalResult.power.tone)}`}>
+                      {evalResult.power.label}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex justify-between font-bold text-[#14201A]">
+                      <span>🛡️ Safety ↑</span>
+                      <span className="font-monopoly text-emerald-800">{idealTargets.security}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={100}
+                      step={5}
+                      value={idealTargets.security}
+                      onChange={(e) => setIdealTargets((p) => ({ ...p, security: Number(e.target.value) }))}
+                      className="mt-1 h-1.5 w-full cursor-pointer accent-emerald-700"
+                    />
+                    <div className={`mt-0.5 text-[9.5px] font-bold ${labelColor(evalResult.security.tone)}`}>
+                      {evalResult.security.label}
+                    </div>
+                  </div>
                 </div>
-                <input
-                  type="range"
-                  min={45000}
-                  max={95000}
-                  step={5000}
-                  value={idealTargets.rice}
-                  onChange={(e) => setIdealTargets((p) => ({ ...p, rice: Number(e.target.value) }))}
-                  className="mt-1 h-1.5 w-full cursor-pointer accent-amber-600"
-                />
               </div>
-              <div>
-                <div className="flex justify-between font-bold text-[#14201A]">
-                  <span>⚡ Power &amp; Edu</span>
-                  <span className="font-monopoly text-emerald-800">{(idealTargets.powerMw / 1000).toFixed(1)}k MW</span>
-                </div>
-                <input
-                  type="range"
-                  min={5000}
-                  max={12000}
-                  step={500}
-                  value={idealTargets.powerMw}
-                  onChange={(e) => setIdealTargets((p) => ({ ...p, powerMw: Number(e.target.value) }))}
-                  className="mt-1 h-1.5 w-full cursor-pointer accent-sky-600"
-                />
-              </div>
-              <div>
-                <div className="flex justify-between font-bold text-[#14201A]">
-                  <span>🛡️ Safety (↑=Safer)</span>
-                  <span className="font-monopoly text-emerald-800">{idealTargets.security}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={60}
-                  max={90}
-                  step={5}
-                  value={idealTargets.security}
-                  onChange={(e) => setIdealTargets((p) => ({ ...p, security: Number(e.target.value) }))}
-                  className="mt-1 h-1.5 w-full cursor-pointer accent-emerald-700"
-                />
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* STEP 2: PICK PRESET vs MAKE YOUR OWN PRESIDENT TOGGLE */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

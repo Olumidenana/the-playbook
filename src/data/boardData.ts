@@ -22,6 +22,117 @@ export const DEFAULT_IDEAL_TARGETS: IdealNigeriaTargets = {
   security: 75,
 };
 
+export interface SliderVerdict {
+  label: string;
+  tone: 'bad' | 'warn' | 'good' | 'bold';
+  score: number; // 0..100 ambition score
+}
+
+export interface IdealNigeriaEvaluation {
+  badge: string;
+  comment: string;
+  tone: 'bad' | 'warn' | 'focus' | 'bold' | 'miracle';
+  overallScore: number;
+  fuel: SliderVerdict;
+  rice: SliderVerdict;
+  power: SliderVerdict;
+  security: SliderVerdict;
+}
+
+/**
+ * Evaluates EACH Ideal Nigeria slider individually and overall — including negative/poor ratings
+ * ("5,000 MW in 4 years is poor!"), single-pillar focus ("Power-First Vision"), bold, and miracle targets.
+ */
+export function evaluateIdealNigeriaTargets(targets: IdealNigeriaTargets): IdealNigeriaEvaluation {
+  // Fuel (start ₦1,050/L -> range ₦500..₦1,000)
+  const fuelScore = Math.round(Math.max(0, Math.min(100, ((1000 - targets.fuel) / 500) * 100)));
+  const fuel: SliderVerdict =
+    targets.fuel >= 950
+      ? { label: 'Poor · Bare Minimum', tone: 'bad', score: fuelScore }
+      : targets.fuel >= 850
+        ? { label: 'Weak · Still Painful', tone: 'warn', score: fuelScore }
+        : targets.fuel >= 700
+          ? { label: 'Decent Target', tone: 'good', score: fuelScore }
+          : { label: targets.fuel <= 550 ? 'Miracle Price!' : 'Bold Drop!', tone: 'bold', score: fuelScore };
+
+  // Food & Agric / 50kg Rice (start ₦98k -> range ₦45k..₦95k)
+  const riceScore = Math.round(Math.max(0, Math.min(100, ((95000 - targets.rice) / 50000) * 100)));
+  const rice: SliderVerdict =
+    targets.rice >= 90000
+      ? { label: 'Sad · Families Starve', tone: 'bad', score: riceScore }
+      : targets.rice >= 75000
+        ? { label: 'Timid Relief', tone: 'warn', score: riceScore }
+        : targets.rice >= 60000
+          ? { label: 'Solid Agric Goal', tone: 'good', score: riceScore }
+          : { label: targets.rice <= 50000 ? 'Miracle Harvest!' : 'Bold Food Drop!', tone: 'bold', score: riceScore };
+
+  // Power & Education / Grid MW (start 4,200 MW -> range 5,000..12,000 MW)
+  const powerScore = Math.round(Math.max(0, Math.min(100, ((targets.powerMw - 5000) / 7000) * 100)));
+  const power: SliderVerdict =
+    targets.powerMw <= 5500
+      ? { label: 'Poor · Still Blackout', tone: 'bad', score: powerScore }
+      : targets.powerMw <= 7000
+        ? { label: 'Underwhelming', tone: 'warn', score: powerScore }
+        : targets.powerMw <= 9000
+          ? { label: 'Industrial Push', tone: 'good', score: powerScore }
+          : { label: targets.powerMw >= 11000 ? '24/7 Revolution!' : 'Bold Power Vision!', tone: 'bold', score: powerScore };
+
+  // Safety ↑ (start 52% -> range 60%..100%)
+  const secScore = Math.round(Math.max(0, Math.min(100, ((targets.security - 60) / 40) * 100)));
+  const security: SliderVerdict =
+    targets.security <= 60
+      ? { label: 'Unsafe · Embarrassing', tone: 'bad', score: secScore }
+      : targets.security <= 70
+        ? { label: 'Barely Safer', tone: 'warn', score: secScore }
+        : targets.security <= 85
+          ? { label: 'Strong Security', tone: 'good', score: secScore }
+          : { label: targets.security >= 95 ? 'Total Peace Goal!' : 'Zero-Tolerance!', tone: 'bold', score: secScore };
+
+  const overallScore = Math.round((fuelScore + riceScore + powerScore + secScore) / 4);
+  const badCount = [fuel, rice, power, security].filter((x) => x.tone === 'bad').length;
+  const maxPillar = Math.max(fuelScore, riceScore, powerScore, secScore);
+  const minPillar = Math.min(fuelScore, riceScore, powerScore, secScore);
+
+  let badge = '⚖️ BALANCED REFORM PLAN';
+  let comment = 'A steady, measured plan across all 4 pillars — now show the workings under pressure.';
+  let tone: IdealNigeriaEvaluation['tone'] = 'focus';
+
+  if (overallScore < 26 || badCount >= 3) {
+    badge = '😴 LOW BAR · "SHOW WORKINGS!"';
+    comment = 'My brother, leaving power around 5k MW or safety at 60% after 4 years is poor. Voters expect real change.';
+    tone = 'bad';
+  } else if (overallScore >= 78 && minPillar >= 60) {
+    badge = '🔥 MIRACLE PROMISE (HARD MODE)';
+    comment = 'Transforming every sector at once in 4 years? Ambitious! The Senate, FX, and budget will test you hard.';
+    tone = 'miracle';
+  } else if (maxPillar >= 70 && maxPillar - minPillar >= 35) {
+    if (powerScore === maxPillar) {
+      badge = '⚡ POWER-FIRST VISION';
+      comment = 'Smart bet: steady electricity unlocks local manufacturing, education, and jobs across Nigeria.';
+    } else if (riceScore === maxPillar) {
+      badge = '🍚 FOOD & AGRIC-FIRST VISION';
+      comment = 'Feed the nation first — cheaper food lowers household stress and calms inflation fast.';
+    } else if (secScore === maxPillar) {
+      badge = '🛡️ SAFETY-FIRST VISION';
+      comment = 'Secure farms, highways, and cities first so farmers, investors, and families can breathe.';
+    } else {
+      badge = '⛽ FUEL & TRANSPORT-FIRST VISION';
+      comment = 'Slash transport costs first to relieve commuters and small businesses nationwide.';
+    }
+    tone = 'focus';
+  } else if (overallScore >= 58) {
+    badge = '⚡ BOLD REFORM AGENDA';
+    comment = 'Serious targets that will actually transform Nigerian households — expect pushback from entrenched cabals.';
+    tone = 'bold';
+  } else if (overallScore < 42 || badCount >= 1) {
+    badge = '⚠️ TIMID · NOT ENOUGH';
+    comment = 'Safe, modest promises won’t fix deep structural pain. Push at least one pillar higher if you want legacy.';
+    tone = 'warn';
+  }
+
+  return { badge, comment, tone, overallScore, fuel, rice, power, security };
+}
+
 /** Computes 0..100% how close the player currently is to THEIR OWN custom Ideal Nigeria figures */
 export function computeIdealNigeriaProgress(
   targets: IdealNigeriaTargets,
