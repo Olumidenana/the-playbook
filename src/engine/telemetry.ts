@@ -1,32 +1,54 @@
-// Edge IP-deduplicated telemetry + live active-player presence for THE PLAYBOOK
+// Edge IP-deduplicated telemetry + cross-origin itch.io tracking + live online presence for THE PLAYBOOK
+
+const WORKER_API_BASE = 'https://the-playbook.olumidenana.workers.dev';
+
+function isLocalhost(): boolean {
+  if (typeof window === 'undefined') return true;
+  const h = window.location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0';
+}
+
+function getApiBase(): string {
+  if (typeof window === 'undefined') return WORKER_API_BASE;
+  return window.location.hostname.endsWith('.workers.dev') ? '' : WORKER_API_BASE;
+}
+
+function detectSource(): 'workers' | 'itch' | 'other' {
+  if (typeof window === 'undefined') return 'workers';
+  const host = window.location.hostname.toLowerCase();
+  const ref = (document.referrer || '').toLowerCase();
+  if (host.endsWith('.workers.dev')) return 'workers';
+  if (host.includes('itch') || host.includes('hwcdn') || ref.includes('itch.io')) return 'itch';
+  return 'other';
+}
 
 export interface PlaybookLiveStats {
   playingNow: number;
+  totalVisitors: number;
   totalRegistered: number;
   totalCompleted: number;
 }
 
-const isWorkerOrigin = () =>
-  typeof window !== 'undefined' && window.location.hostname.endsWith('.workers.dev');
-
-/** Fetches live count of currently playing users, unique registered IPs, and completed terms */
+/** Fetches live count of currently online visitors, unique visitors, unique presidents, and real completed terms */
 export async function fetchPlaybookStats(): Promise<PlaybookLiveStats> {
   try {
-    if (isWorkerOrigin()) {
-      const res = await fetch('/api/stats', { cache: 'no-store' });
-      if (res.ok) {
-        const data = (await res.json()) as PlaybookLiveStats;
-        return {
-          playingNow: Math.max(1, Number(data.playingNow) || 1),
-          totalRegistered: Number(data.totalRegistered) || 0,
-          totalCompleted: Number(data.totalCompleted) || 0,
-        };
-      }
+    if (isLocalhost()) {
+      return { playingNow: 1, totalVisitors: 0, totalRegistered: 0, totalCompleted: 0 };
+    }
+    const res = await fetch(`${getApiBase()}/api/stats`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = (await res.json()) as PlaybookLiveStats;
+      return {
+        playingNow: Math.max(1, Number(data.playingNow) || 1),
+        totalVisitors: Number(data.totalVisitors) || 0,
+        totalRegistered: Number(data.totalRegistered) || 0,
+        totalCompleted: Number(data.totalCompleted) || 0,
+      };
     }
   } catch {
     // Fallback gracefully
   }
-  return { playingNow: 1, totalRegistered: 0, totalCompleted: 0 };
+  return { playingNow: 1, totalVisitors: 0, totalRegistered: 0, totalCompleted: 0 };
 }
 
 export interface LeaderboardEntry {
@@ -41,8 +63,8 @@ export interface LeaderboardEntry {
 /** Fetches Top 5 Best Presidents live from the Cloudflare Worker / Supabase DB */
 export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
   try {
-    if (!isWorkerOrigin()) return [];
-    const res = await fetch('/api/leaderboard', { cache: 'no-store' });
+    if (isLocalhost()) return [];
+    const res = await fetch(`${getApiBase()}/api/leaderboard`, { cache: 'no-store' });
     if (res.ok) {
       const data = (await res.json()) as { leaders?: LeaderboardEntry[] };
       return data.leaders ?? [];
@@ -56,22 +78,26 @@ export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
 /** Registers this IP ONCE on the Cloudflare edge (same IP can NEVER register twice!) */
 export async function logPlayerStart(playerName: string, candidateMode: 'preset' | 'custom') {
   try {
-    if (!isWorkerOrigin()) return;
-    await fetch('/api/register', {
+    if (isLocalhost()) return;
+    await fetch(`${getApiBase()}/api/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ playerName, candidateMode }),
+      body: JSON.stringify({ playerName, candidateMode, source: detectSource() }),
     });
   } catch {
     // Non-blocking telemetry
   }
 }
 
-/** Sends a lightweight active-player heartbeat so the live "Playing Now" count stays accurate */
-export async function sendActiveHeartbeat() {
+/** Sends a lightweight active-visitor heartbeat (tracks visitors, players, and Townhall users!) */
+export async function sendActiveHeartbeat(isNewVisit = false) {
   try {
-    if (!isWorkerOrigin()) return;
-    await fetch('/api/heartbeat', { method: 'POST' });
+    if (isLocalhost()) return;
+    await fetch(`${getApiBase()}/api/heartbeat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: detectSource(), isNewVisit }),
+    });
   } catch {
     // Ignore transient network errors
   }
@@ -89,7 +115,7 @@ export interface PlayerRecordSummary {
   totalTerms: number;
 }
 
-/** Logs when a player completes a term (or claims a Leaderboard spot with optional Email/@X handle) */
+/** Logs when a player completes a term (or updates their latest completed row when claiming a Leaderboard spot) */
 export async function logPlayerCompletion(payload: {
   playerName: string;
   candidateMode: 'preset' | 'custom';
@@ -102,13 +128,14 @@ export async function logPlayerCompletion(payload: {
   idealPct: number;
   archetype: string;
   contact?: string;
+  isClaim?: boolean;
 }) {
   try {
-    if (!isWorkerOrigin()) return;
-    await fetch('/api/complete', {
+    if (isLocalhost()) return;
+    await fetch(`${getApiBase()}/api/complete`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, source: detectSource() }),
     });
   } catch {
     // Non-blocking telemetry
@@ -139,8 +166,8 @@ export interface TownhallFeedResponse {
 
 export async function fetchTownhallMessages(): Promise<TownhallFeedResponse> {
   try {
-    if (!isWorkerOrigin()) return { messages: [], myRecord: null, myTag: null, onlineNow: 1 };
-    const res = await fetch('/api/chat', { cache: 'no-store' });
+    if (isLocalhost()) return { messages: [], myRecord: null, myTag: null, onlineNow: 1 };
+    const res = await fetch(`${getApiBase()}/api/chat`, { cache: 'no-store' });
     if (res.ok) {
       const data = (await res.json()) as {
         messages?: TownhallMessage[];
@@ -167,10 +194,10 @@ export async function postTownhallMessage(
   stance: TownhallStance
 ): Promise<{ ok: boolean; message?: TownhallMessage; error?: string }> {
   try {
-    if (!isWorkerOrigin()) {
-      return { ok: false, error: 'Live chat runs on the deployed Cloudflare site.' };
+    if (isLocalhost()) {
+      return { ok: false, error: 'Live chat runs on the deployed site.' };
     }
-    const res = await fetch('/api/chat', {
+    const res = await fetch(`${getApiBase()}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ authorName, message, stance }),
@@ -192,8 +219,8 @@ export async function voteTownhallMessage(
   vote: 'agree' | 'disagree'
 ): Promise<{ agreeCount: number; disagreeCount: number; myVote: 'agree' | 'disagree' } | null> {
   try {
-    if (!isWorkerOrigin()) return null;
-    const res = await fetch('/api/chat/vote', {
+    if (isLocalhost()) return null;
+    const res = await fetch(`${getApiBase()}/api/chat/vote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messageId, vote }),

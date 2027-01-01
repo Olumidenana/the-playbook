@@ -304,6 +304,7 @@ export default function App() {
   const [impactToast, setImpactToast] = useState<string | null>(null);
   const [liveStats, setLiveStats] = useState<PlaybookLiveStats>({
     playingNow: 1,
+    totalVisitors: 0,
     totalRegistered: 0,
     totalCompleted: 0,
   });
@@ -331,10 +332,11 @@ export default function App() {
         setRivalChallenge({ grade, fuel: Number(f), rice: Number(r), peace: Number(p) });
       }
     }
-    void fetchPlaybookStats().then(setLiveStats);
+    // Record this visitor immediately in playbook_presence (even before tapping TAKE OATH!)
+    void sendActiveHeartbeat(true).then(() => fetchPlaybookStats().then(setLiveStats));
     void fetchLeaderboard().then(setLeaders);
     const poll = window.setInterval(() => {
-      void sendActiveHeartbeat().then(() => fetchPlaybookStats().then(setLiveStats));
+      void sendActiveHeartbeat(false).then(() => fetchPlaybookStats().then(setLiveStats));
     }, 25000);
     return () => window.clearInterval(poll);
   }, []);
@@ -884,7 +886,7 @@ export default function App() {
             <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-700/25 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-950">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               <span>
-                {liveStats.playingNow.toLocaleString()} Playing Now · {liveStats.totalRegistered.toLocaleString()} Unique Players · {liveStats.totalCompleted.toLocaleString()} Graded
+                {liveStats.playingNow.toLocaleString()} Online · {liveStats.totalVisitors.toLocaleString()} Visitors · {liveStats.totalRegistered.toLocaleString()} Players · {liveStats.totalCompleted.toLocaleString()} Terms
               </span>
             </div>
 
@@ -1970,6 +1972,7 @@ export default function App() {
                       idealPct: overallPct,
                       archetype: archetype.title,
                       contact: claimContact.trim(),
+                      isClaim: true,
                     }).then(() => fetchLeaderboard().then(setLeaders));
                   }}
                   className="mt-2 flex flex-col gap-2 sm:flex-row"

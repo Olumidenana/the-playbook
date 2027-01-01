@@ -32,14 +32,77 @@ function parseRangeTotal(res: Response): number {
   return Number.isFinite(total) ? total : 0;
 }
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+function apiJson(data: unknown, init?: { status?: number; noStore?: boolean }): Response {
+  return Response.json(data, {
+    status: init?.status ?? 200,
+    headers: {
+      ...corsHeaders,
+      ...(init?.noStore ? { 'Cache-Control': 'no-store' } : {}),
+    },
+  });
+}
+
+function normalizeSource(raw: unknown): 'workers' | 'itch' | 'other' {
+  const s = String(raw || '').toLowerCase();
+  if (s === 'itch') return 'itch';
+  if (s === 'other') return 'other';
+  return 'workers';
+}
+
+async function upsertPresence(ipHash: string, source: 'workers' | 'itch' | 'other', bumpVisit: boolean) {
+  const nowIso = new Date().toISOString();
+  const checkRes = await fetch(
+    `${SUPABASE_URL}/rest/v1/playbook_presence?select=ip_hash,visit_count&ip_hash=eq.${ipHash}&limit=1`,
+    { headers: sbHeaders }
+  );
+  const existing = (await checkRes.json().catch(() => [])) as { ip_hash: string; visit_count: number }[];
+  if (existing.length > 0) {
+    await fetch(`${SUPABASE_URL}/rest/v1/playbook_presence?ip_hash=eq.${ipHash}`, {
+      method: 'PATCH',
+      headers: sbHeaders,
+      body: JSON.stringify({
+        last_seen: nowIso,
+        source,
+        ...(bumpVisit ? { visit_count: (existing[0].visit_count || 1) + 1 } : {}),
+      }),
+    });
+  } else {
+    await fetch(`${SUPABASE_URL}/rest/v1/playbook_presence`, {
+      method: 'POST',
+      headers: sbHeaders,
+      body: JSON.stringify({
+        ip_hash: ipHash,
+        source,
+        visit_count: 1,
+        first_seen: nowIso,
+        last_seen: nowIso,
+      }),
+    });
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'local';
 
+    if (url.pathname.startsWith('/api/') && request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
     if (url.pathname === '/api/stats' && request.method === 'GET') {
       const cutoff = new Date(Date.now() - 75_000).toISOString();
-      const [regRes, compRes, activeRes] = await Promise.all([
+      const [visRes, regRes, compRes, activeRes] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/playbook_presence?select=ip_hash`, {
+          method: 'HEAD',
+          headers: { ...sbHeaders, Prefer: 'count=exact' },
+        }),
         fetch(`${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.started`, {
           method: 'HEAD',
           headers: { ...sbHeaders, Prefer: 'count=exact' },
@@ -49,7 +112,7 @@ export default {
           headers: { ...sbHeaders, Prefer: 'count=exact' },
         }),
         fetch(
-          `${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.started&last_seen=gte.${encodeURIComponent(cutoff)}`,
+          `${SUPABASE_URL}/rest/v1/playbook_presence?select=ip_hash&last_seen=gte.${encodeURIComponent(cutoff)}`,
           {
             method: 'HEAD',
             headers: { ...sbHeaders, Prefer: 'count=exact' },
@@ -57,13 +120,14 @@ export default {
         ),
       ]);
 
-      return Response.json(
+      return apiJson(
         {
+          totalVisitors: Math.max(parseRangeTotal(visRes), parseRangeTotal(regRes)),
           totalRegistered: parseRangeTotal(regRes),
           totalCompleted: parseRangeTotal(compRes),
           playingNow: Math.max(1, parseRangeTotal(activeRes)),
         },
-        { headers: { 'Cache-Control': 'no-store' } }
+        { noStore: true }
       );
     }
 
@@ -113,20 +177,23 @@ export default {
         });
         if (leaders.length >= 5) break;
       }
-      return Response.json({ leaders }, { headers: { 'Cache-Control': 'no-store' } });
+      return apiJson({ leaders }, { noStore: true });
     }
 
     if (url.pathname === '/api/register' && request.method === 'POST') {
       const body = (await request.json().catch(() => ({}))) as {
         playerName?: string;
         candidateMode?: string;
+        source?: string;
       };
       const ipHash = await hashIp(clientIp);
+      const source = normalizeSource(body.source);
       const playerName = String(body.playerName || 'Citizen President').slice(0, 36);
       const candidateMode = body.candidateMode === 'custom' ? 'custom' : 'preset';
       const nowIso = new Date().toISOString();
 
-      // Check if this IP is already registered; if so, ONLY update last_seen (never register same IP twice!)
+      await upsertPresence(ipHash, source, false);
+
       const checkRes = await fetch(
         `${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.started&ip_hash=eq.${ipHash}&limit=1`,
         { headers: sbHeaders }
@@ -139,7 +206,7 @@ export default {
           headers: sbHeaders,
           body: JSON.stringify({ last_seen: nowIso, player_name: playerName }),
         });
-        return Response.json({ ok: true, deduplicated: true });
+        return apiJson({ ok: true, deduplicated: true });
       }
 
       await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs`, {
@@ -149,25 +216,34 @@ export default {
           player_name: playerName,
           candidate_mode: candidateMode,
           status: 'started',
+          source,
           ip_hash: ipHash,
           last_seen: nowIso,
         }),
       });
-      return Response.json({ ok: true, deduplicated: false });
+      return apiJson({ ok: true, deduplicated: false });
     }
 
     if (url.pathname === '/api/heartbeat' && request.method === 'POST') {
+      const body = (await request.json().catch(() => ({}))) as {
+        source?: string;
+        isNewVisit?: boolean;
+      };
       const ipHash = await hashIp(clientIp);
+      const source = normalizeSource(body.source);
       const nowIso = new Date().toISOString();
-      await fetch(
-        `${SUPABASE_URL}/rest/v1/playbook_runs?status=eq.started&ip_hash=eq.${ipHash}`,
-        {
-          method: 'PATCH',
-          headers: sbHeaders,
-          body: JSON.stringify({ last_seen: nowIso }),
-        }
-      );
-      return Response.json({ ok: true });
+      await Promise.all([
+        upsertPresence(ipHash, source, Boolean(body.isNewVisit)),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/playbook_runs?status=eq.started&ip_hash=eq.${ipHash}`,
+          {
+            method: 'PATCH',
+            headers: sbHeaders,
+            body: JSON.stringify({ last_seen: nowIso }),
+          }
+        ),
+      ]);
+      return apiJson({ ok: true });
     }
 
     if (url.pathname === '/api/complete' && request.method === 'POST') {
@@ -183,15 +259,42 @@ export default {
         idealPct?: number;
         archetype?: string;
         contact?: string;
+        source?: string;
+        isClaim?: boolean;
       };
       const ipHash = await hashIp(clientIp);
+      const source = normalizeSource(body.source);
+      const nowIso = new Date().toISOString();
+      const playerName = String(body.playerName || 'Citizen President').slice(0, 36);
+      const contact = body.contact ? String(body.contact).trim().slice(0, 80) : null;
+
+      await upsertPresence(ipHash, source, false);
+
+      // Leaderboard CLAIM updates the player's latest completed row (NO duplicate row!)
+      if (body.isClaim && contact) {
+        const latestRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.completed&ip_hash=eq.${ipHash}&order=created_at.desc&limit=1`,
+          { headers: sbHeaders }
+        );
+        const latestRows = (await latestRes.json().catch(() => [])) as { id: number }[];
+        if (latestRows.length > 0) {
+          await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs?id=eq.${latestRows[0].id}`, {
+            method: 'PATCH',
+            headers: sbHeaders,
+            body: JSON.stringify({ player_name: playerName, contact, last_seen: nowIso }),
+          });
+          return apiJson({ ok: true, updated: true });
+        }
+      }
+
       await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs`, {
         method: 'POST',
         headers: sbHeaders,
         body: JSON.stringify({
-          player_name: String(body.playerName || 'Citizen President').slice(0, 36),
+          player_name: playerName,
           candidate_mode: body.candidateMode === 'custom' ? 'custom' : 'preset',
           status: 'completed',
+          source,
           final_grade: body.finalGrade || null,
           fuel_price: body.fuelPrice ?? null,
           rice_price: body.ricePrice ?? null,
@@ -200,12 +303,12 @@ export default {
           mental_health: body.mentalHealth ?? null,
           ideal_pct: body.idealPct ?? null,
           archetype: body.archetype ? String(body.archetype).slice(0, 60) : null,
-          contact: body.contact ? String(body.contact).trim().slice(0, 80) : null,
+          contact,
           ip_hash: ipHash,
-          last_seen: new Date().toISOString(),
+          last_seen: nowIso,
         }),
       });
-      return Response.json({ ok: true });
+      return apiJson({ ok: true, updated: false });
     }
 
     // LIVE TOWNHALL CHAT: GET messages + Agree/Disagree counts + each speaker's REAL Presidential Record!
@@ -263,7 +366,7 @@ export default {
             )
           : Promise.resolve(null),
         fetch(
-          `${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.started&last_seen=gte.${encodeURIComponent(cutoff)}`,
+          `${SUPABASE_URL}/rest/v1/playbook_presence?select=ip_hash&last_seen=gte.${encodeURIComponent(cutoff)}`,
           {
             method: 'HEAD',
             headers: { ...sbHeaders, Prefer: 'count=exact' },
@@ -317,7 +420,7 @@ export default {
         }
       }
 
-      return Response.json(
+      return apiJson(
         {
           onlineNow,
           myTag: toCitizenTag(ipHash),
@@ -335,7 +438,7 @@ export default {
             record: m.ip_hash ? recordMap.get(m.ip_hash) ?? null : null,
           })),
         },
-        { headers: { 'Cache-Control': 'no-store' } }
+        { noStore: true }
       );
     }
 
@@ -352,7 +455,7 @@ export default {
       const stance = allowedStances.includes(String(body.stance)) ? String(body.stance) : 'general';
 
       if (message.length < 2) {
-        return Response.json({ error: 'Write a short message first.' }, { status: 400 });
+        return apiJson({ error: 'Write a short message first.' }, { status: 400 });
       }
 
       const ipHash = await hashIp(clientIp);
@@ -364,7 +467,7 @@ export default {
       );
       const recentRows = (await recentRes.json().catch(() => [])) as { id: number }[];
       if (recentRows.length > 0) {
-        return Response.json({ error: 'Easy! Wait a few seconds before posting again.' }, { status: 429 });
+        return apiJson({ error: 'Easy! Wait a few seconds before posting again.' }, { status: 429 });
       }
 
       const insRes = await fetch(`${SUPABASE_URL}/rest/v1/playbook_chat`, {
@@ -378,7 +481,7 @@ export default {
         }),
       });
       if (!insRes.ok) {
-        return Response.json({ error: 'Could not post right now. Try again.' }, { status: 500 });
+        return apiJson({ error: 'Could not post right now. Try again.' }, { status: 500 });
       }
       const created = (await insRes.json().catch(() => [])) as {
         id: number;
@@ -388,7 +491,7 @@ export default {
         created_at: string;
       }[];
       const row = created[0];
-      return Response.json(
+      return apiJson(
         {
           ok: true,
           message: row
@@ -418,7 +521,7 @@ export default {
       const messageId = Number(body.messageId);
       const vote = body.vote === 'agree' ? 'agree' : body.vote === 'disagree' ? 'disagree' : null;
       if (!Number.isInteger(messageId) || messageId <= 0 || !vote) {
-        return Response.json({ error: 'Invalid vote payload.' }, { status: 400 });
+        return apiJson({ error: 'Invalid vote payload.' }, { status: 400 });
       }
 
       const ipHash = await hashIp(clientIp);
@@ -457,7 +560,7 @@ export default {
         else disagreeCount++;
       }
 
-      return Response.json({ ok: true, messageId, agreeCount, disagreeCount, myVote: vote });
+      return apiJson({ ok: true, messageId, agreeCount, disagreeCount, myVote: vote });
     }
 
     return env.ASSETS.fetch(request);
