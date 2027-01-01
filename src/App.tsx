@@ -56,6 +56,12 @@ import { LiveCallEvent, LiveCallModal } from './components/LiveCallModal';
 import { PhysicalDice } from './components/PhysicalDice';
 import { downloadPresidentialScorecard } from './components/ScorecardDownload';
 import { playDiceRoll, playStamp, playTokenHop } from './engine/sound';
+import {
+  PlaybookLiveStats,
+  fetchPlaybookStats,
+  logPlayerCompletion,
+  logPlayerStart,
+} from './engine/telemetry';
 import { playBetrayalSting } from './engine/voiceEngine';
 
 const LIVE_CALLS: LiveCallEvent[] = [
@@ -268,6 +274,8 @@ export default function App() {
   const [activeDeckCard, setActiveDeckCard] = useState<DeckCard | null>(null);
   const [activeCall, setActiveCall] = useState<LiveCallEvent | null>(null);
   const [twistBanner, setTwistBanner] = useState<string | null>(null);
+  const [impactToast, setImpactToast] = useState<string | null>(null);
+  const [liveStats, setLiveStats] = useState<PlaybookLiveStats>({ totalRegistered: 0, totalCompleted: 0 });
   const [specialNotice, setSpecialNotice] = useState<{ title: string; body: string; cta: string } | null>(null);
   const [gameOverReason, setGameOverReason] = useState<string | null>(null);
   const [selfMirrorPick, setSelfMirrorPick] = useState<string | null>(null);
@@ -279,7 +287,7 @@ export default function App() {
     peace: number;
   } | null>(null);
 
-  // Detect "?rival=GRADE|FUEL|RICE|PEACE" friend challenge link on load!
+  // Detect "?rival=GRADE|FUEL|RICE|PEACE" friend challenge link & fetch live registered player count!
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get('rival');
@@ -289,6 +297,7 @@ export default function App() {
         setRivalChallenge({ grade, fuel: Number(f), rice: Number(r), peace: Number(p) });
       }
     }
+    void fetchPlaybookStats().then(setLiveStats);
   }, []);
 
   const currentEra = getCurrentEra(turn);
@@ -348,7 +357,12 @@ export default function App() {
     setSpecialNotice(null);
     setGameOverReason(null);
     setSelfMirrorPick(null);
+    setImpactToast(null);
     setStarted(true);
+    // Log player registration live to Supabase!
+    void logPlayerStart(displayName, builderMode).then(() =>
+      fetchPlaybookStats().then(setLiveStats)
+    );
   };
 
   const resetGame = () => {
@@ -498,22 +512,34 @@ export default function App() {
     const nextTurn = turn + 1;
 
     // Move REAL Nigerian Economic Reality based on your exact policy choice!
+    const fuelDelta = choice.kind === 'reform' ? -75 : choice.kind === 'palliative' ? +25 : +115;
+    const riceDelta = choice.kind === 'reform' ? -8500 : choice.kind === 'palliative' ? +2500 : +11500;
+    const nextFuel = Math.max(580, Math.min(1950, fuelPrice + fuelDelta));
+    const nextRice = Math.max(48000, Math.min(185000, ricePrice + riceDelta));
+
     if (choice.kind === 'reform') {
-      setFuelPrice((f) => Math.max(580, f - 75));
-      setRicePrice((r) => Math.max(48000, r - 8500));
+      setFuelPrice(nextFuel);
+      setRicePrice(nextRice);
       setDollarRate((d) => Math.max(850, d - 95));
       setPowerMw((mw) => Math.min(14000, mw + 950));
     } else if (choice.kind === 'palliative') {
-      setFuelPrice((f) => Math.min(1650, f + 25));
-      setRicePrice((r) => Math.min(155000, r + 2500));
+      setFuelPrice(nextFuel);
+      setRicePrice(nextRice);
       setDollarRate((d) => Math.min(2300, d + 40));
       setPowerMw((mw) => Math.max(2400, mw - 120));
     } else {
-      setFuelPrice((f) => Math.min(1950, f + 115));
-      setRicePrice((r) => Math.min(185000, r + 11500));
+      setFuelPrice(nextFuel);
+      setRicePrice(nextRice);
       setDollarRate((d) => Math.min(2650, d + 125));
       setPowerMw((mw) => Math.max(1500, mw - 420));
     }
+
+    // Juicy post-signature delta banner so players feel the exact consequence AFTER committing!
+    const fmt = (n: number, unit = '') => `${n >= 0 ? '+' : ''}${n}${unit}`;
+    setImpactToast(
+      `SIGNED! ⛽ Fuel ${fmt(fuelDelta)} · 🍚 Rice ${riceDelta >= 0 ? '+' : '-'}₦${(Math.abs(riceDelta) / 1000).toFixed(1)}k · 🧠 Peace ${fmt(choice.effect.mentalHealth, '%')} · 🏛️ Senate ${fmt(choice.effect.cabalGrip, '%')}`
+    );
+    setTimeout(() => setImpactToast(null), 3200);
 
     setTreasury(nextTreasury);
     setHope(nextHope);
@@ -631,13 +657,43 @@ export default function App() {
   };
   const finalGrade = computeGrade();
 
-  const handleCopyChallenge = () => {
+  const buildShareText = () => {
     const base = `${window.location.origin}${window.location.pathname}`;
     const url = `${base}?rival=${encodeURIComponent(`${finalGrade}|${fuelPrice}|${ricePrice}|${mentalHealth}`)}`;
-    const msg = `I just ruled Nigeria in THE PLAYBOOK — Grade: ${finalGrade} | Fuel: ₦${fuelPrice}/L | Rice: ₦${ricePrice.toLocaleString()} | Citizen Peace: ${mentalHealth}%. Think running Nigeria is easy? Beat my term: ${url}`;
-    void navigator.clipboard?.writeText(msg);
+    return {
+      url,
+      text: `I just ruled Nigeria in THE PLAYBOOK — Grade: ${finalGrade} | Fuel: ₦${fuelPrice}/L | Rice: ₦${ricePrice.toLocaleString()} | Citizen Peace: ${mentalHealth}%. Think running Nigeria is easy? Beat my term: ${url}`,
+    };
+  };
+
+  // Log completed term once when gameOverReason appears!
+  useEffect(() => {
+    if (!gameOverReason) return;
+    void logPlayerCompletion({
+      playerName: activePlayerName,
+      candidateMode: builderMode,
+      finalGrade,
+      fuelPrice,
+      ricePrice,
+      mentalHealth,
+    }).then(() => fetchPlaybookStats().then(setLiveStats));
+  }, [gameOverReason]);
+
+  const handleCopyChallenge = () => {
+    const { text } = buildShareText();
+    void navigator.clipboard?.writeText(text);
     setCopiedChallenge(true);
     setTimeout(() => setCopiedChallenge(false), 3000);
+  };
+
+  const handleShareWhatsApp = () => {
+    const { text } = buildShareText();
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleShareX = () => {
+    const { text } = buildShareText();
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const getArchetype = () => {
@@ -691,6 +747,12 @@ export default function App() {
             <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed font-medium text-[#2A3B33] sm:text-sm">
               <strong>10 quick moves (~3 mins) → Your Final Verdict.</strong> Roll the dice (real-life uncertainty), make fast calls, and see how your choices hit your family & Nigeria.
             </p>
+            <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-700/25 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-950">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <span>
+                {liveStats.totalRegistered.toLocaleString()} Players Joined · {liveStats.totalCompleted.toLocaleString()} Terms Graded
+              </span>
+            </div>
 
             {/* Clear 3-Part Outline of What THE PLAYBOOK Reveals */}
             <div className="mt-4 grid grid-cols-1 gap-2 text-left text-[11px] sm:grid-cols-3">
@@ -951,6 +1013,13 @@ export default function App() {
                 <Trophy className="h-3.5 w-3.5 text-amber-400" />
                 BEAT YOUR FRIEND’S TERM (Grade {rivalChallenge.grade}): Fuel ₦{rivalChallenge.fuel} · Rice ₦{(rivalChallenge.rice / 1000).toFixed(0)}k · Peace {rivalChallenge.peace}%
               </span>
+            </div>
+          )}
+
+          {/* JUICY POST-SIGNATURE IMPACT DELTA TOAST */}
+          {impactToast && (
+            <div className="mb-2 rounded-lg border border-emerald-400/60 bg-emerald-950/90 px-3 py-1.5 text-center text-[11px] font-extrabold text-emerald-200 shadow-lg">
+              {impactToast}
             </div>
           )}
 
@@ -1429,15 +1498,29 @@ export default function App() {
                     playbooks: playbookCount,
                   })
                 }
-                className="font-monopoly flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#B8924A] bg-[#F3D792] py-3 text-sm font-bold tracking-wider text-[#111D18] uppercase hover:brightness-105"
+                className="font-monopoly flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#B8924A] bg-[#F3D792] py-2.5 text-sm font-bold tracking-wider text-[#111D18] uppercase hover:brightness-105"
               >
-                <Download className="h-4 w-4" /> Download Scorecard PNG
+                <Download className="h-4 w-4" /> Download PNG Card
               </button>
               <button
                 onClick={handleCopyChallenge}
-                className="font-monopoly flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-emerald-700 bg-emerald-600 py-3 text-sm font-bold tracking-wider text-white uppercase hover:bg-emerald-500"
+                className="font-monopoly flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#1D2E25] bg-white py-2.5 text-sm font-bold tracking-wider text-[#111D18] uppercase hover:bg-[#ECF3E8]"
               >
-                <Share2 className="h-4 w-4" /> {copiedChallenge ? 'Challenge Copied!' : 'Challenge a Friend'}
+                <Share2 className="h-4 w-4" /> {copiedChallenge ? 'Challenge Copied!' : 'Copy Challenge Link'}
+              </button>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                onClick={handleShareWhatsApp}
+                className="font-monopoly cursor-pointer rounded-xl border-2 border-emerald-700 bg-emerald-600 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-emerald-500"
+              >
+                💬 Share on WhatsApp
+              </button>
+              <button
+                onClick={handleShareX}
+                className="font-monopoly cursor-pointer rounded-xl border-2 border-slate-900 bg-slate-900 py-2.5 text-xs font-bold tracking-wider text-white uppercase hover:bg-slate-800"
+              >
+                𝕏 Post Score on X
               </button>
             </div>
             <button
