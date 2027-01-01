@@ -1167,10 +1167,12 @@ export default function App() {
                         : 'border-[#2B3D34]/40 bg-white/85 text-[#14201A] hover:border-[#0B291E]'
                     }`}
                   >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#071A13] sm:aspect-auto sm:h-40">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-[#0F3527] via-[#0B261C] to-[#1A2A22] sm:aspect-auto sm:h-40">
                       <img
                         src={cand.avatarUrl}
                         alt={cand.name}
+                        loading="eager"
+                        decoding="sync"
                         className="h-full w-full object-cover object-[50%_20%] transition duration-300 group-hover:scale-105"
                       />
                       <span className="font-monopoly absolute bottom-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#F3D792] uppercase">
@@ -1528,12 +1530,13 @@ export default function App() {
           </div>
         </header>
 
-        {/* LUXURY 9×9 TABLETOP BOARD (32 Tiles — Full Presidential Cabinet & Live Scenarios) */}
-        <div className="monopoly-board-surface grid aspect-square w-full grid-cols-9 grid-rows-9 gap-[1.5px] rounded-xl p-1 sm:gap-[3px] sm:p-2">
+        {/* LUXURY 9×9 TABLETOP BOARD (Fits full desktop viewport cleanly + crisp 390px mobile!) */}
+        <div className="monopoly-board-surface mx-auto grid aspect-square w-full grid-cols-9 grid-rows-9 gap-[1.5px] rounded-xl p-1 sm:max-w-[min(780px,calc(100vh-190px))] sm:gap-[2.5px] sm:p-2">
           {BOARD_TILES.map((tile) => {
             const { row, col } = getTileGridPos(tile.id);
             const isPresidentHere = tokenPos === tile.id;
             const isGodfatherHere = godfatherPos === tile.id;
+            const hasToken = isPresidentHere || isGodfatherHere;
             const status = sectorStatus[tile.id] ?? 'unclaimed';
             const revision = sectorHistory[tile.id]?.revision ?? 0;
             const isCorner = tile.id % 8 === 0;
@@ -1548,7 +1551,7 @@ export default function App() {
                 style={{ gridRow: row, gridColumn: col }}
                 className={`monopoly-tile-paper relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[3px] border-[1px] text-left transition-all hover:z-10 hover:brightness-95 sm:rounded-[4px] sm:border-[1.5px] ${
                   isPresidentHere
-                    ? 'z-20 border-[#B8924A] ring-2 ring-[#F59E0B] shadow-lg'
+                    ? 'z-20 border-[#B8924A] bg-[#FFFBEB] ring-2 ring-[#F59E0B] shadow-lg'
                     : isCorner
                       ? 'border-[#1C2C24] bg-[#E8F0E3]'
                       : 'border-[#2B3D34]'
@@ -1557,7 +1560,7 @@ export default function App() {
                 {tile.type === 'sector' ? (
                   <div
                     style={{ backgroundColor: tile.colorHex }}
-                    className="flex h-2.5 w-full shrink-0 items-center justify-center gap-0.5 border-b border-[#1C2C24] px-0.5 sm:h-3.5"
+                    className="flex h-2.5 w-full shrink-0 items-center justify-center gap-0.5 border-b border-[#1C2C24] px-0.5 sm:h-3"
                   >
                     {status === 'reformed' && <span className="h-1.5 w-1.5 rounded-[2px] border border-black/50 bg-emerald-300 sm:h-2 sm:w-2" />}
                     {status === 'patched' && <span className="h-1.5 w-1.5 rounded-[2px] border border-black/50 bg-amber-300 sm:h-2 sm:w-2" />}
@@ -1574,18 +1577,24 @@ export default function App() {
                   <div style={{ backgroundColor: tile.colorHex }} className="h-1.5 w-full shrink-0 opacity-85" />
                 )}
 
-                <div className="flex flex-1 flex-col items-center justify-center px-[1px] text-center text-[#13201A]">
-                  <div className="opacity-85">{renderTileIcon(tile.id, 'h-2.5 w-2.5 sm:h-3.5 sm:w-3.5')}</div>
+                <div
+                  className={`flex flex-1 flex-col items-center px-[1px] text-center text-[#13201A] ${
+                    hasToken ? 'justify-end pb-[1px] sm:pb-0.5' : 'justify-center'
+                  }`}
+                >
+                  {!hasToken && (
+                    <div className="opacity-85">{renderTileIcon(tile.id, 'h-2.5 w-2.5 sm:h-3.5 sm:w-3.5')}</div>
+                  )}
                   <span className="font-monopoly mt-0.5 line-clamp-1 text-[6px] font-bold leading-none uppercase sm:hidden">
                     {tile.tinyName ?? tile.shortName}
                   </span>
-                  <span className="font-monopoly mt-0.5 hidden line-clamp-2 text-[8.5px] font-bold leading-[1.05] uppercase sm:block">
+                  <span className="font-monopoly mt-0.5 hidden line-clamp-2 text-[7.5px] font-bold leading-[1.02] uppercase sm:block">
                     {tile.shortName}
                   </span>
                 </div>
 
                 {deedPrice ? (
-                  <div className="hidden border-t border-black/10 bg-black/[0.03] py-[1px] text-center text-[7px] font-extrabold text-[#33463D] sm:block">
+                  <div className="hidden border-t border-black/10 bg-black/[0.03] py-[1px] text-center text-[6.5px] font-extrabold text-[#33463D] sm:block">
                     {deedPrice}
                   </div>
                 ) : isCorner ? (
@@ -1593,24 +1602,24 @@ export default function App() {
                     {tile.id === 0 ? '+₦20T' : tile.id === 8 ? 'SENATE' : tile.id === 16 ? 'SUMMIT' : 'CRISIS'}
                   </div>
                 ) : (
-                  <div className="hidden py-[1px] text-center text-[6.5px] font-bold text-[#4B5E54] uppercase sm:block">
+                  <div className="hidden py-[1px] text-center text-[6px] font-bold text-[#4B5E54] uppercase sm:block">
                     EVENT
                   </div>
                 )}
 
-                {(isPresidentHere || isGodfatherHere) && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-0.5 bg-amber-300/15">
+                {hasToken && (
+                  <div className="pointer-events-none absolute inset-x-0 top-[7px] flex items-center justify-center gap-0.5 sm:top-[13px]">
                     {isPresidentHere && (
-                      <div className="animate-token-hop h-5 w-5 overflow-hidden rounded-full border-[1.5px] border-[#16231C] shadow-[0_3px_6px_rgba(0,0,0,0.5)] ring-1 ring-[#F5DE9E] sm:h-8 sm:w-8 sm:border-2 sm:ring-2">
+                      <div className="animate-token-hop h-[18px] w-[18px] overflow-hidden rounded-full border-[1.5px] border-[#16231C] shadow-[0_2px_5px_rgba(0,0,0,0.45)] ring-1 ring-[#F5DE9E] sm:h-7 sm:w-7 sm:border-2 sm:ring-2">
                         {renderPresidentAvatar()}
                       </div>
                     )}
                     {isGodfatherHere && (
                       <div
                         title="The Cabal Godfather"
-                        className="flex h-4 w-4 items-center justify-center rounded-full border border-white bg-gradient-to-br from-[#991B1B] to-[#450A0A] text-white shadow sm:h-6 sm:w-6 sm:border-2"
+                        className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-white bg-gradient-to-br from-[#991B1B] to-[#450A0A] text-white shadow sm:h-5 sm:w-5 sm:border-[1.5px]"
                       >
-                        <Briefcase className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                        <Briefcase className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
                       </div>
                     )}
                   </div>
@@ -1620,7 +1629,7 @@ export default function App() {
           })}
 
           {/* CENTER WAR ROOM */}
-          <div className="relative col-start-2 col-end-9 row-start-2 row-end-9 flex flex-col justify-between gap-1.5 overflow-hidden rounded-lg border-2 border-[#23362C] bg-[#E8F1E4]/95 p-2 sm:gap-2.5 sm:p-4">
+          <div className="relative col-start-2 col-end-9 row-start-2 row-end-9 flex flex-col justify-between gap-1.5 overflow-hidden rounded-lg border-2 border-[#23362C] bg-[#E8F1E4]/95 p-2 sm:gap-2 sm:p-3">
             <div className="flex items-center justify-between gap-2 border-b border-[#1E3329]/15 pb-1">
               <span className="rounded bg-[#0B291E] px-1.5 py-0.5 font-monopoly text-[9px] font-bold tracking-wider text-[#F3D792] uppercase sm:text-[10px]">
                 {currentEra.label}
