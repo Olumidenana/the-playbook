@@ -625,7 +625,7 @@ export const BOARD_TILES: BoardTile[] = [
     id: 8,
     name: 'SENATE TRIBUNAL',
     shortName: 'TRIBUNAL',
-    tinyName: 'SENATE',
+    tinyName: 'COURT',
     emoji: '⚖️',
     type: 'tribunal',
     colorHex: '#EF4444',
