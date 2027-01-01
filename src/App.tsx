@@ -41,8 +41,10 @@ import {
   DeckCard,
   IdealNigeriaTargets,
   PresidentialCandidate,
+  SectorRecord,
   SectorStatus,
   TileChoice,
+  buildSectorFollowUp,
   computeIdealNigeriaProgress,
   evaluateIdealNigeriaTargets,
   formatTenureQuarter,
@@ -287,7 +289,12 @@ export default function App() {
   const [security, setSecurity] = useState(52); // National Security Index (0..100%)
 
   const [sectorStatus, setSectorStatus] = useState<Record<number, SectorStatus>>({});
-  const [headline, setHeadline] = useState('Sworn in at Eagle Square — tap NEXT MOVE to govern Nigeria.');
+  const [sectorHistory, setSectorHistory] = useState<Record<number, SectorRecord>>({});
+  const [seenCardIds, setSeenCardIds] = useState<string[]>([]);
+  const [usedCallIds, setUsedCallIds] = useState<string[]>([]);
+  const [usedAuditIds, setUsedAuditIds] = useState<number[]>([]);
+  const [lastRollSummary, setLastRollSummary] = useState<string | null>(null);
+  const [headline, setHeadline] = useState('Sworn in at Eagle Square — tap ROLL to govern Nigeria.');
   const [citizenVoice, setCitizenVoice] = useState(
     'Your Family Group Chat: "Fuel is ₦1,050/L and rice is ₦98,000. Let’s see what you actually do as President."'
   );
@@ -396,6 +403,11 @@ export default function App() {
     setPowerMw(4200);
     setSecurity(52);
     setSectorStatus({});
+    setSectorHistory({});
+    setSeenCardIds([]);
+    setUsedCallIds([]);
+    setUsedAuditIds([]);
+    setLastRollSummary(null);
     setHeadline(`${displayName} sworn in at Eagle Square — tap ROLL to govern Nigeria.`);
     setCitizenVoice(
       'Your Family Group Chat: "Fuel is ₦1,050/L and rice is ₦98,000. Let’s see if your policies actually reach our table."'
@@ -476,10 +488,12 @@ export default function App() {
     const d1 = 1 + Math.floor(Math.random() * 6);
     const d2 = 1 + Math.floor(Math.random() * 6);
     const steps = d1 + d2;
+    const isDoubles = d1 === d2;
 
     // Trigger 3D cube spin directly to the rolled faces
     setDice([d1, d2]);
     setRollNonce((n) => n + 1);
+    setLastRollSummary(null);
 
     // Wait for the 0.94s 3D tumble + bounce settle to finish
     setTimeout(() => {
@@ -504,11 +518,25 @@ export default function App() {
           if (step >= steps) {
             clearInterval(hopTimer);
             setRolling(false);
-            resolveLanding(BOARD_TILES[cur]);
+            const landed = BOARD_TILES[cur];
+            setLastRollSummary(
+              `Rolled ${d1} + ${d2} = ${steps}${isDoubles ? ' (DOUBLES!)' : ''} → ${landed.shortName}`
+            );
+            resolveLanding(landed);
           }
         }, 135);
       }, 160);
     }, 950);
+  };
+
+  const drawUnseenCard = (deck: DeckCard[]): DeckCard => {
+    const unseen = deck.filter((c) => !seenCardIds.includes(c.id));
+    const pool = unseen.length > 0 ? unseen : deck;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    setSeenCardIds((prev) =>
+      unseen.length > 0 ? [...prev, picked.id] : [picked.id]
+    );
+    return picked;
   };
 
   const resolveLanding = (tile: BoardTile) => {
@@ -517,13 +545,11 @@ export default function App() {
       return;
     }
     if (tile.type === 'news') {
-      const card = BREAKING_NEWS_CARDS[Math.floor(Math.random() * BREAKING_NEWS_CARDS.length)];
-      setActiveDeckCard(card);
+      setActiveDeckCard(drawUnseenCard(BREAKING_NEWS_CARDS));
       return;
     }
     if (tile.type === 'playbook') {
-      const card = PLAYBOOK_CARDS[Math.floor(Math.random() * PLAYBOOK_CARDS.length)];
-      setActiveDeckCard(card);
+      setActiveDeckCard(drawUnseenCard(PLAYBOOK_CARDS));
       return;
     }
     if (tile.type === 'go') {
@@ -638,6 +664,15 @@ export default function App() {
       updatedStatuses[sectorId] =
         choice.kind === 'reform' ? 'reformed' : choice.kind === 'palliative' ? 'patched' : 'exploited';
       setSectorStatus(updatedStatuses);
+      setSectorHistory((prev) => ({
+        ...prev,
+        [sectorId]: {
+          turn,
+          choiceLabel: choice.label,
+          kind: choice.kind,
+          revision: (prev[sectorId]?.revision ?? 0) + 1,
+        },
+      }));
     }
 
     setLogs((prev) => [...prev, { turn, tileName, choiceLabel: choice.label, kind: choice.kind }]);
@@ -650,22 +685,43 @@ export default function App() {
     if (!checkEndOfTerm(nextTurn, nextTreasury, nextCabal)) {
       setTimeout(() => {
         advanceGodfatherTurn(updatedStatuses);
-        // Tactile Mini-Games & Live Spoken Calls spaced across the 4-year term!
-        if (nextTurn === 4) {
-          setActiveCall(LIVE_CALLS[0]);
-        } else if (nextTurn === 5) {
+        // Annual National Budget stays anchored to real fiscal years (Year 2 & Year 4 only).
+        // Calls & Budget Audits now fire unpredictably from live dice/pressure conditions!
+        if (nextTurn === 5) {
           setActiveAnnualBudget(`YEAR ${termNumber === 2 ? 6 : 2}`);
-        } else if (nextTurn === 7) {
-          setActiveBudgetAudit(0);
-        } else if (nextTurn === 9) {
-          setActiveCall(LIVE_CALLS[1]);
-        } else if (nextTurn === 11) {
-          setActiveBudgetAudit(1);
-        } else if (nextTurn === 12) {
+          return;
+        }
+        if (nextTurn === 12) {
           setActiveAnnualBudget(`YEAR ${termNumber === 2 ? 8 : 4}`);
-        } else if (nextTurn === 13) {
-          setActiveCall(LIVE_CALLS[2]);
-        } else if (Math.random() < 0.24) {
+          return;
+        }
+
+        const isDoubles = dice[0] === dice[1];
+        const unusedCalls = LIVE_CALLS.filter((c) => !usedCallIds.includes(c.id));
+        const unusedAudits = ([0, 1] as const).filter((id) => !usedAuditIds.includes(id));
+
+        const callChance =
+          (ricePrice >= 102000 || fuelPrice >= 1120 || nextCabal <= 35 || nextMental <= 48 ? 0.34 : 0.17) +
+          (isDoubles ? 0.18 : 0);
+        const auditChance =
+          (nextTreasury <= 48 || isDoubles ? 0.28 : 0.14);
+
+        const rollEvent = Math.random();
+        if (nextTurn >= 3 && unusedCalls.length > 0 && rollEvent < callChance) {
+          // Pick a context-aware call when possible (Mummy if prices hurt, Senate if cabal low)
+          const picked =
+            (ricePrice >= 102000 || fuelPrice >= 1100) && unusedCalls.find((c) => c.id === 'call-mummy')
+              ? unusedCalls.find((c) => c.id === 'call-mummy')!
+              : nextCabal <= 42 && unusedCalls.find((c) => c.id === 'call-senate')
+                ? unusedCalls.find((c) => c.id === 'call-senate')!
+                : unusedCalls[Math.floor(Math.random() * unusedCalls.length)];
+          setUsedCallIds((prev) => [...prev, picked.id]);
+          setActiveCall(picked);
+        } else if (nextTurn >= 4 && unusedAudits.length > 0 && rollEvent < callChance + auditChance) {
+          const pickedAudit = unusedAudits[Math.floor(Math.random() * unusedAudits.length)];
+          setUsedAuditIds((prev) => [...prev, pickedAudit]);
+          setActiveBudgetAudit(pickedAudit);
+        } else if (Math.random() < 0.28) {
           // Unpredictable Nigerian Political Plot Twist!
           const twist = PLOT_TWISTS[Math.floor(Math.random() * PLOT_TWISTS.length)];
           playBetrayalSting();
@@ -1461,6 +1517,7 @@ export default function App() {
             const isPresidentHere = tokenPos === tile.id;
             const isGodfatherHere = godfatherPos === tile.id;
             const status = sectorStatus[tile.id] ?? 'unclaimed';
+            const revision = sectorHistory[tile.id]?.revision ?? 0;
             const isCorner = tile.id % 6 === 0;
             const deedPrice = DEED_VALUE[tile.id];
 
@@ -1485,6 +1542,11 @@ export default function App() {
                     {status === 'patched' && <span className="h-2 w-2 rounded-[2px] border border-black/50 bg-amber-300 sm:h-2.5 sm:w-2.5" />}
                     {(status === 'exploited' || status === 'godfather') && (
                       <span className="h-2 w-2 rounded-[2px] border border-black/60 bg-rose-500 sm:h-2.5 sm:w-2.5" />
+                    )}
+                    {revision >= 2 && (
+                      <span className="rounded bg-black/55 px-0.5 text-[6px] font-black leading-none text-[#F5DE9E] sm:text-[7px]">
+                        v{revision}
+                      </span>
                     )}
                   </div>
                 ) : (
@@ -1586,6 +1648,12 @@ export default function App() {
               </div>
             </div>
 
+            {lastRollSummary && (
+              <div className="rounded-md border border-[#B8924A]/50 bg-[#0B291E]/95 px-2 py-0.5 text-center font-monopoly text-[9px] font-bold tracking-wider text-[#F5DE9E] uppercase sm:text-[10px]">
+                {lastRollSummary}
+              </div>
+            )}
+
             <div className="relative z-10 flex items-center justify-between gap-2 overflow-visible rounded-xl border-2 border-[#1D2E25] bg-[#0B291E] px-2 py-2 shadow-md sm:gap-2.5 sm:px-3 sm:py-2.5">
               <div className="flex items-center gap-2 overflow-visible sm:gap-2.5">
                 <PhysicalDice value={dice[0]} tumbling={diceTumbling} rollNonce={rollNonce} variant={0} />
@@ -1640,55 +1708,77 @@ export default function App() {
         </div>
       </div>
 
-      {/* SECTOR DECISION MODAL (With 3 Clashing Nigerian Voices!) */}
-      {activeTile && activeTile.choices && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border-[3px] border-[#1A2921] bg-[#FAFBF7] text-[#13201A] shadow-2xl">
-            <div
-              style={{ backgroundColor: activeTile.colorHex }}
-              className="border-b-[3px] border-[#1A2921] px-5 py-3 text-center text-white"
-            >
-              <div className="font-monopoly text-[10px] font-bold tracking-[0.22em] uppercase opacity-90">
-                PRESIDENTIAL DECISION · {activeTile.sectorGroup}
-              </div>
-              <div className="font-monopoly mt-0.5 text-2xl font-bold tracking-wide uppercase">
-                {activeTile.name}
-              </div>
-            </div>
+      {/* SECTOR DECISION MODAL (Day-1 Dilemma OR Dynamic Follow-Up Amendment!) */}
+      {activeTile && activeTile.choices && (() => {
+        const priorRecord = sectorHistory[activeTile.id];
+        const followUp = priorRecord ? buildSectorFollowUp(activeTile, priorRecord) : null;
+        const modalBadge = followUp
+          ? `${followUp.badge} · ${activeTile.sectorGroup}`
+          : `PRESIDENTIAL DECISION · ${activeTile.sectorGroup}`;
+        const modalDilemma = followUp ? followUp.dilemma : activeTile.dilemma;
+        const modalChoices = followUp ? followUp.choices : activeTile.choices;
+        const shuffleSeed = turn + activeTile.id + (priorRecord?.revision ?? 0) * 7;
 
-            <div className="p-5">
-              {isGodfatherOwned && (
-                <div className="mb-3 flex items-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-900">
-                  <Briefcase className="h-4 w-4 shrink-0 text-rose-700" />
-                  THE CABAL CONTROLS THIS SECTOR! Reform to break their grip, or pay -₦4T Cabal Rent.
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border-[3px] border-[#1A2921] bg-[#FAFBF7] text-[#13201A] shadow-2xl">
+              <div
+                style={{ backgroundColor: activeTile.colorHex }}
+                className="border-b-[3px] border-[#1A2921] px-5 py-3 text-center text-white"
+              >
+                <div className="font-monopoly text-[10px] font-bold tracking-[0.22em] uppercase opacity-90">
+                  {modalBadge}
                 </div>
-              )}
+                <div className="font-monopoly mt-0.5 text-2xl font-bold tracking-wide uppercase">
+                  {activeTile.name}
+                </div>
+              </div>
 
-              <p className="text-sm leading-snug font-bold text-[#16241D]">{activeTile.dilemma}</p>
-              <p className="mt-1 text-[11px] font-semibold text-[#5A6D64]">
-                No hindsight, no spoilers — sign the order you genuinely believe is right.
-              </p>
-
-              <div className="mt-3.5 flex flex-col gap-2.5">
-                {getShuffledChoices(activeTile.choices, turn + activeTile.id).map((ch, idx) => (
-                  <button
-                    key={ch.label}
-                    onClick={() => applyChoice(ch, activeTile.name, activeTile.id)}
-                    className="group cursor-pointer rounded-xl border-2 border-[#1D2E25]/35 bg-white p-3 text-left shadow-sm transition hover:border-[#0B291E] hover:bg-[#EDF4EA] active:scale-[0.98]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-monopoly text-sm font-bold tracking-wide text-[#111D18] uppercase">
-                        {String.fromCharCode(65 + idx)}. {ch.label}
-                      </span>
+              <div className="p-5">
+                {priorRecord && (
+                  <div className="mb-3 rounded-lg border border-amber-400/70 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+                    <div className="font-monopoly text-[9px] font-bold tracking-wider text-amber-800 uppercase">
+                      Your Last Decision (Turn {priorRecord.turn} · v{priorRecord.revision})
                     </div>
-                    <p className="mt-1 text-xs leading-snug text-[#3A4D44]">{ch.desc}</p>
-                  </button>
-                ))}
+                    <div className="mt-0.5 font-bold">“{priorRecord.choiceLabel}”</div>
+                  </div>
+                )}
+
+                {isGodfatherOwned && (
+                  <div className="mb-3 flex items-center gap-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-900">
+                    <Briefcase className="h-4 w-4 shrink-0 text-rose-700" />
+                    THE CABAL CONTROLS THIS SECTOR! Reform to break their grip, or pay -₦4T Cabal Rent.
+                  </div>
+                )}
+
+                <p className="text-sm leading-snug font-bold text-[#16241D]">{modalDilemma}</p>
+                <p className="mt-1 text-[11px] font-semibold text-[#5A6D64]">
+                  {priorRecord
+                    ? 'Amend your past order, double down, or pivot — every revision updates Nigeria.'
+                    : 'No hindsight, no spoilers — sign the order you genuinely believe is right.'}
+                </p>
+
+                <div className="mt-3.5 flex flex-col gap-2.5">
+                  {getShuffledChoices(modalChoices, shuffleSeed).map((ch, idx) => (
+                    <button
+                      key={ch.label}
+                      onClick={() => applyChoice(ch, activeTile.name, activeTile.id)}
+                      className="group cursor-pointer rounded-xl border-2 border-[#1D2E25]/35 bg-white p-3 text-left shadow-sm transition hover:border-[#0B291E] hover:bg-[#EDF4EA] active:scale-[0.98]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-monopoly text-sm font-bold tracking-wide text-[#111D18] uppercase">
+                          {String.fromCharCode(65 + idx)}. {ch.label}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-snug text-[#3A4D44]">{ch.desc}</p>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* BREAKING NEWS & PLAYBOOK MODAL */}
       {activeDeckCard && (

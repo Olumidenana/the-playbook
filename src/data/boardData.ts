@@ -1048,6 +1048,94 @@ export const BREAKING_NEWS_CARDS: DeckCard[] = [
       },
     ],
   },
+  {
+    id: 'news-4',
+    deck: 'news',
+    title: '📡 BREAKING: Telecom Data Tariff Hike!',
+    body: 'Telecoms threaten to shut down weak towers unless call & data rates jump 50% immediately. Students and remote workers are furious.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Cut Right-of-Way Fees + Cap Tariff Hike at 15%',
+        desc: 'Remove state extortion on fiber cables so networks expand without crushing young earners.',
+        costLabel: '-₦5T · +9 Hope',
+        effect: { treasury: -5, hope: +9, mentalHealth: +8, cabalGrip: -6, headline: '📶 Fiber rollouts speed up with smaller data tariff jump!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Approve Full 50% Hike With "Free Sunday SMS"',
+        desc: 'Protect telecom tax revenue while offering a weak token concession.',
+        costLabel: '+₦6T · -8 Mental',
+        effect: { treasury: +6, hope: -6, mentalHealth: -8, cabalGrip: +4, headline: '📱 Data costs spike; Twitter calls Sunday SMS a slap in the face.' },
+      },
+    ],
+  },
+  {
+    id: 'news-5',
+    deck: 'news',
+    title: '🌊 BREAKING: Benue & Lokoja Farm Belt Floods!',
+    body: 'Severe flooding has washed out rice & yam farms across four states and trapped supply trucks along the Lokoja corridor.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Release Strategic Grain Reserves + Emergency Bailey Bridges',
+        desc: 'Move directly through audited NGOs & engineers to keep food moving before prices spike.',
+        costLabel: '-₦9T · +10 Hope',
+        effect: { treasury: -9, hope: +10, mentalHealth: +10, cabalGrip: -4, headline: '🌾 Grain reserves and emergency bridges keep market prices steadier!' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Route Flood Money Through "State Liaisons"',
+        desc: 'Fast political goodwill with governors, even if half the relief bags disappear.',
+        costLabel: '-₦7T · +9 Cabal',
+        effect: { treasury: -7, hope: -7, mentalHealth: -9, cabalGrip: +9, headline: '📦 Viral photos show flood relief rice stamped with campaign stickers.' },
+      },
+    ],
+  },
+  {
+    id: 'news-6',
+    deck: 'news',
+    title: '🩺 BREAKING: Resident Doctors Issue Strike Notice!',
+    body: 'General hospitals across the federation face a shutdown over unpaid hazard allowances and broken equipment.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Clear Hazard Arrears & Audit Teaching Hospital Power',
+        desc: 'Costly upfront, but keeps maternity wards, ERs, and young doctors inside Nigeria.',
+        costLabel: '-₦11T · +11 Mental',
+        effect: { treasury: -11, hope: +10, mentalHealth: +11, cabalGrip: -6, headline: '🏥 Doctors suspend strike as hazard arrears & solar backups land!' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Enforce "No Work, No Pay" + Threaten Sackings',
+        desc: 'Hold the treasury line hard and dare striking doctors to resign.',
+        costLabel: '₦0 · -14 Mental',
+        effect: { treasury: 0, hope: -11, mentalHealth: -14, cabalGrip: +8, headline: '🚨 Emergency wards turn families away; more doctors book flights out.' },
+      },
+    ],
+  },
+  {
+    id: 'news-7',
+    deck: 'news',
+    title: '💱 BREAKING: Parallel Market Dollar Spike!',
+    body: 'A sudden import rush sends bureau de change rates flying ₦180 in 48 hours. School fees and spare parts dealers pause sales.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Publish Transparent FX Backlog Clearing Schedule',
+        desc: 'Kill insider arbitrage rumors and restore investor confidence with hard numbers.',
+        costLabel: '-₦8T · +9 Hope',
+        effect: { treasury: -8, hope: +9, mentalHealth: +8, cabalGrip: -8, headline: '💱 Dollar panic eases as transparent FX calendar restores trust.' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Ban FX Apps & Raid Street BDCs',
+        desc: 'Looks tough on the evening news, pushes trading underground at worse rates.',
+        costLabel: '-₦2T · -9 Hope',
+        effect: { treasury: -2, hope: -9, mentalHealth: -8, cabalGrip: +6, headline: '📵 Fintech raids trigger confusion; underground dollar stays high.' },
+      },
+    ],
+  },
 ];
 
 export const PLAYBOOK_CARDS: DeckCard[] = [
@@ -1095,7 +1183,232 @@ export const PLAYBOOK_CARDS: DeckCard[] = [
       },
     ],
   },
+  {
+    id: 'pb-3',
+    deck: 'playbook',
+    title: '🃏 THE PLAYBOOK: "Committee of 48 Wise Men"',
+    body: 'A fierce corruption scandal hits your cabinet. Your chief of staff whispers: "Announce a blue-ribbon probe committee — nobody reads the report in 6 months."',
+    choices: [
+      {
+        kind: 'playbook',
+        label: 'Form the 48-Member Committee',
+        desc: 'Buy silence and protect your loyalist minister while paying allowances.',
+        costLabel: '-₦4T · +10 Cabal',
+        effect: { treasury: -4, hope: -8, mentalHealth: -9, cabalGrip: +10, headline: '📁 Probe committee inaugurated with fanfare; insiders exhale.' },
+      },
+      {
+        kind: 'reform',
+        label: 'Suspend the Minister & Publish Audit in 14 Days',
+        desc: 'Shock the political class and prove rules apply at the very top.',
+        costLabel: '-11 Cabal · +12 Hope',
+        effect: { treasury: +3, hope: +12, mentalHealth: +11, cabalGrip: -11, headline: '⚖️ Instant suspension shocks Abuja — public trust jumps!' },
+      },
+    ],
+  },
+  {
+    id: 'pb-4',
+    deck: 'playbook',
+    title: '🃏 THE PLAYBOOK: "Midnight Fuel Announcement"',
+    body: 'Your aides suggest quietly hiking pump prices at 2 AM during a big football match so citizens wake up shocked and too tired to march.',
+    choices: [
+      {
+        kind: 'playbook',
+        label: 'Approve the 2 AM Hike',
+        desc: 'Instant fiscal savings for the budget, brutal trust shock in the morning.',
+        costLabel: '+₦9T · -14 Mental',
+        effect: { treasury: +9, hope: -13, mentalHealth: -14, cabalGrip: +8, headline: '⛽ Filling stations lock gates overnight; queues stretch 3 km by dawn.' },
+      },
+      {
+        kind: 'reform',
+        label: 'Hold a Live Townhall & Roll Out CNG Buses First',
+        desc: 'Slower savings, transparent communication, softer blow to commuters.',
+        costLabel: '-₦6T · +9 Mental',
+        effect: { treasury: -6, hope: +9, mentalHealth: +9, cabalGrip: -5, headline: '🚌 Live townhall + CNG transit buffer softens commuter shock.' },
+      },
+    ],
+  },
+  {
+    id: 'pb-5',
+    deck: 'playbook',
+    title: '🃏 THE PLAYBOOK: "The Ghost Worker Ledger"',
+    body: 'A young IT auditor hands you a USB drive exposing 42,000 fake civil service salaries draining the treasury — half linked to powerful godfathers.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Freeze Fake Accounts & Publish the Sum Saved',
+        desc: 'Stop the bleed permanently — prepare for furious sabotage calls tonight.',
+        costLabel: '+₦14T · -10 Cabal',
+        effect: { treasury: +14, hope: +10, mentalHealth: +8, cabalGrip: -10, headline: '💻 Ghost payroll frozen — ₦14T saved for real public services!' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Lock the USB in the Drawer',
+        desc: 'Keep elite allies calm and avoid leaks that might embarrass your party.',
+        costLabel: '-₦6T · +12 Cabal',
+        effect: { treasury: -6, hope: -7, mentalHealth: -9, cabalGrip: +12, headline: '🤐 Ghost payroll quietly continues; real workers still wait for pay.' },
+      },
+    ],
+  },
 ];
+
+/** Tracks the player's latest decision on a given board sector so re-visits evolve instead of repeating */
+export interface SectorRecord {
+  turn: number;
+  choiceLabel: string;
+  kind: 'reform' | 'palliative' | 'playbook';
+  revision: number; // 1 = initial policy, 2+ = amended / reviewed
+}
+
+/** Generates a tailored follow-up / amendment card when a player re-lands on a sector they already ruled on */
+export function buildSectorFollowUp(
+  tile: BoardTile,
+  prev: SectorRecord
+): { badge: string; dilemma: string; choices: [TileChoice, TileChoice, TileChoice] } {
+  const nextRev = prev.revision + 1;
+
+  if (prev.kind === 'reform') {
+    return {
+      badge: `POLICY REVIEW · v${nextRev}`,
+      dilemma: `Your Turn ${prev.turn} order (“${prev.choiceLabel}”) is now live inside ${tile.name}. Early results are showing — and pushback from entrenched players just arrived on your desk. How do you amend it?`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Double Down & Scale Phase 2',
+          desc: `Push ${tile.shortName} reform deeper nationwide. Bigger long-term impact, heavier short-term Treasury & Senate pushback.`,
+          costLabel: '-₦8T · Big Gains · -Cabal',
+          effect: {
+            treasury: -8,
+            hope: +9,
+            mentalHealth: +8,
+            cabalGrip: -7,
+            headline: `📈 ${tile.shortName} Phase 2 signed — reform deepens despite loud Abuja pushback!`,
+          },
+        },
+        {
+          kind: 'palliative',
+          label: 'Amend & Soften Transition Pain',
+          desc: 'Keep the reform backbone alive, but grant phased grace periods to ease public anger and calm lawmakers.',
+          costLabel: '-₦4T · +Hope · Steady',
+          effect: {
+            treasury: -4,
+            hope: +5,
+            mentalHealth: +6,
+            cabalGrip: +4,
+            headline: `⚖️ Amended ${tile.shortName} timelines cool tension while keeping core rules intact.`,
+          },
+        },
+        {
+          kind: 'playbook',
+          label: 'Quietly Water It Down for Elite Peace',
+          desc: 'Reverse the strictest oversight clauses behind closed doors so governors and lobbyists stop fighting you.',
+          costLabel: '+₦5T · +Cabal · -Peace',
+          effect: {
+            treasury: +5,
+            hope: -8,
+            mentalHealth: -9,
+            cabalGrip: +11,
+            headline: `🤫 ${tile.shortName} reform quietly watered down — insiders celebrate, citizens feel betrayed.`,
+          },
+        },
+      ],
+    };
+  }
+
+  if (prev.kind === 'palliative') {
+    return {
+      badge: `PATCH EXPIRED · v${nextRev}`,
+      dilemma: `The temporary fix you signed on Turn ${prev.turn} (“${prev.choiceLabel}”) for ${tile.name} is wearing thin. Costs are creeping back up — time to amend it properly or patch again.`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Convert Patch Into Real Structural Reform',
+          desc: `Finally tackle the root bottleneck in ${tile.shortName} instead of handing out another short-term bandage.`,
+          costLabel: '-₦9T · Real Fix · +Peace',
+          effect: {
+            treasury: -9,
+            hope: +10,
+            mentalHealth: +9,
+            cabalGrip: -8,
+            headline: `🛠️ ${tile.shortName} upgraded from temporary patch to full structural overhaul!`,
+          },
+        },
+        {
+          kind: 'palliative',
+          label: 'Renew Another 6-Month Bandage',
+          desc: 'Keep crowds calm a little longer without fighting the hard battle — though the leak stays open.',
+          costLabel: '-₦5T · Buys Time',
+          effect: {
+            treasury: -5,
+            hope: +1,
+            mentalHealth: -2,
+            cabalGrip: +2,
+            headline: `🩹 Another temporary ${tile.shortName} palliative signed — prices only pause briefly.`,
+          },
+        },
+        {
+          kind: 'playbook',
+          label: 'Slash the Relief & Pocket the Savings',
+          desc: 'End the subsidy quietly overnight to save cash, letting market shock hit ordinary households.',
+          costLabel: '+₦6T · -Hope · -Peace',
+          effect: {
+            treasury: +6,
+            hope: -10,
+            mentalHealth: -11,
+            cabalGrip: +7,
+            headline: `⚠️ ${tile.shortName} relief scrapped abruptly; households absorb the sudden jump.`,
+          },
+        },
+      ],
+    };
+  }
+
+  // prev.kind === 'playbook'
+  return {
+    badge: `FALLOUT REVIEW · v${nextRev}`,
+    dilemma: `Since your Turn ${prev.turn} decision (“${prev.choiceLabel}”) at ${tile.name}, leaked memos and public frustration have piled up. Will you amend your past mistake or dig in?`,
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Publicly Amend Course & Open Independent Audit',
+        desc: 'Admit the earlier call hurt Nigeria, reverse it transparently, and rebuild citizen trust — expect fierce elite backlash.',
+        costLabel: '-₦7T · Huge Trust Bounce',
+        effect: {
+          treasury: -7,
+          hope: +12,
+          mentalHealth: +12,
+          cabalGrip: -10,
+          headline: `🧭 Stunning U-turn! President publicly amends ${tile.shortName} policy & launches live audit!`,
+        },
+      },
+      {
+        kind: 'palliative',
+        label: 'Quietly Tweak & Drop Small Cushion Funds',
+        desc: 'Avoid admitting fault on camera, but ease the worst leaks and drop modest relief for affected citizens.',
+        costLabel: '-₦5T · Partial Calm',
+        effect: {
+          treasury: -5,
+          hope: +3,
+          mentalHealth: +3,
+          cabalGrip: -2,
+          headline: `📄 ${tile.shortName} rules quietly adjusted — citizens remain skeptical but tension eases.`,
+        },
+      },
+      {
+        kind: 'playbook',
+        label: 'Double Down & Tighten Control',
+        desc: 'Defend the earlier move aggressively on state TV and reward loyalists defending your record.',
+        costLabel: '+₦3T · +Cabal · -Peace',
+        effect: {
+          treasury: +3,
+          hope: -11,
+          mentalHealth: -13,
+          cabalGrip: +12,
+          headline: `🔥 Aso Rock doubles down on ${tile.shortName} — elites lock ranks as street trust sinks.`,
+        },
+      },
+    ],
+  };
+}
 
 /** Maps board tile index (0..23) to its (row, col) in a 7x7 Monopoly grid (1-indexed CSS Grid) */
 export function getTileGridPos(index: number): { row: number; col: number } {
