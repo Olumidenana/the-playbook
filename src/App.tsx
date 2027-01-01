@@ -47,6 +47,8 @@ import {
   getCurrentEra,
   getTileGridPos,
 } from './data/boardData';
+import { AnnualBudgetModal } from './components/AnnualBudgetModal';
+import { BudgetPaddingModal } from './components/BudgetPaddingModal';
 import { CitizenPulseCanvas } from './components/CitizenPulseCanvas';
 import {
   CustomPresidentAvatar,
@@ -61,7 +63,9 @@ import { ReElectionCampaignModal } from './components/ReElectionCampaignModal';
 import { downloadPresidentialScorecard } from './components/ScorecardDownload';
 import { playDiceRoll, playStamp, playTokenHop } from './engine/sound';
 import {
+  LeaderboardEntry,
   PlaybookLiveStats,
+  fetchLeaderboard,
   fetchPlaybookStats,
   logPlayerCompletion,
   logPlayerStart,
@@ -283,6 +287,9 @@ export default function App() {
   const [activeTile, setActiveTile] = useState<BoardTile | null>(null);
   const [activeDeckCard, setActiveDeckCard] = useState<DeckCard | null>(null);
   const [activeCall, setActiveCall] = useState<LiveCallEvent | null>(null);
+  const [activeBudgetAudit, setActiveBudgetAudit] = useState<0 | 1 | null>(null);
+  const [activeAnnualBudget, setActiveAnnualBudget] = useState<string | null>(null);
+  const [leaders, setLeaders] = useState<LeaderboardEntry[]>([]);
   const [twistBanner, setTwistBanner] = useState<string | null>(null);
   const [impactToast, setImpactToast] = useState<string | null>(null);
   const [liveStats, setLiveStats] = useState<PlaybookLiveStats>({
@@ -312,6 +319,7 @@ export default function App() {
       }
     }
     void fetchPlaybookStats().then(setLiveStats);
+    void fetchLeaderboard().then(setLeaders);
     const poll = window.setInterval(() => {
       void sendActiveHeartbeat().then(() => fetchPlaybookStats().then(setLiveStats));
     }, 25000);
@@ -609,11 +617,19 @@ export default function App() {
     if (!checkEndOfTerm(nextTurn, nextTreasury, nextCabal)) {
       setTimeout(() => {
         advanceGodfatherTurn(updatedStatuses);
-        // Trigger Live Spoken Incoming Phone Calls across the 4-year term (Y1Q4, Y3Q1, Y4Q1)!
+        // Tactile Mini-Games & Live Spoken Calls spaced across the 4-year term!
         if (nextTurn === 4) {
           setActiveCall(LIVE_CALLS[0]);
+        } else if (nextTurn === 5) {
+          setActiveAnnualBudget(`YEAR ${termNumber === 2 ? 6 : 2}`);
+        } else if (nextTurn === 7) {
+          setActiveBudgetAudit(0);
         } else if (nextTurn === 9) {
           setActiveCall(LIVE_CALLS[1]);
+        } else if (nextTurn === 11) {
+          setActiveBudgetAudit(1);
+        } else if (nextTurn === 12) {
+          setActiveAnnualBudget(`YEAR ${termNumber === 2 ? 8 : 4}`);
         } else if (nextTurn === 13) {
           setActiveCall(LIVE_CALLS[2]);
         } else if (Math.random() < 0.24) {
@@ -743,7 +759,10 @@ export default function App() {
       fuelPrice,
       ricePrice,
       mentalHealth,
-    }).then(() => fetchPlaybookStats().then(setLiveStats));
+    }).then(() => {
+      void fetchPlaybookStats().then(setLiveStats);
+      void fetchLeaderboard().then(setLeaders);
+    });
   }, [gameOverReason]);
 
   const handleCopyChallenge = () => {
@@ -1053,6 +1072,30 @@ export default function App() {
           >
             TAKE OATH AS {activePlayerName} →
           </button>
+
+          {/* LIVE NATIONAL LEADERBOARD (Top Presidents Today) */}
+          {leaders.length > 0 && (
+            <div className="mt-4 rounded-xl border border-[#1D2E25]/25 bg-white/85 p-3 text-left">
+              <div className="font-monopoly flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#0B291E] uppercase">
+                <Trophy className="h-3.5 w-3.5 text-amber-600" /> Top Presidents in Nigeria (Live)
+              </div>
+              <div className="mt-1.5 space-y-1 text-[11px]">
+                {leaders.map((row, i) => (
+                  <div
+                    key={`${row.player_name}-${i}`}
+                    className="flex items-center justify-between rounded-lg bg-[#F3F7F0] px-2.5 py-1 font-semibold"
+                  >
+                    <span>
+                      #{i + 1} <strong>{row.player_name}</strong>
+                    </span>
+                    <span className="font-monopoly text-xs text-emerald-900">
+                      Grade {row.final_grade || '—'} · 🍚 ₦{row.rice_price ? `${(row.rice_price / 1000).toFixed(0)}k` : '—'} · 🧠 {row.mental_health ?? '—'}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1329,7 +1372,19 @@ export default function App() {
 
               <button
                 onClick={handleRollDice}
-                disabled={rolling || Boolean(activeTile || activeDeckCard || activeCall || showReElection || specialNotice || gameOverReason)}
+                disabled={
+                  rolling ||
+                  Boolean(
+                    activeTile ||
+                      activeDeckCard ||
+                      activeCall ||
+                      activeBudgetAudit !== null ||
+                      activeAnnualBudget ||
+                      showReElection ||
+                      specialNotice ||
+                      gameOverReason
+                  )
+                }
                 className="font-monopoly flex-1 cursor-pointer rounded-lg border-2 border-[#F5DE9E] bg-gradient-to-b from-[#E5BC64] to-[#B8862D] px-2 py-2 text-center text-xs font-bold tracking-[0.08em] text-[#111D18] uppercase shadow-[0_3px_0_#6B4C12] transition hover:brightness-105 active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-45 sm:px-3 sm:py-2.5 sm:text-base"
               >
                 {rolling ? 'MOVING...' : 'ROLL'}
@@ -1456,6 +1511,50 @@ export default function App() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* TACTILE MINI-GAME 1: SLASH THE BUDGET PADDING (14s RED-PEN AUDIT!) */}
+      {activeBudgetAudit !== null && !gameOverReason && (
+        <BudgetPaddingModal
+          roundIndex={activeBudgetAudit}
+          onComplete={(res) => {
+            setActiveBudgetAudit(null);
+            setTreasury((t) => Math.max(0, t + res.treasuryDelta));
+            setHope((h) => clamp(h + res.hopeDelta));
+            setMentalHealth((m) => clamp(m + res.mentalDelta));
+            setCabalGrip((c) => clamp(c + res.cabalDelta));
+            setHeadline(res.headline);
+            setImpactToast(res.headline);
+            setTimeout(() => setImpactToast(null), 3600);
+          }}
+        />
+      )}
+
+      {/* TACTILE MINI-GAME 2: ANNUAL ₦100T NATIONAL BUDGET SLIDERS */}
+      {activeAnnualBudget && !gameOverReason && (
+        <AnnualBudgetModal
+          yearLabel={activeAnnualBudget}
+          onLockBudget={({ food, power, security: sec, senate }) => {
+            setActiveAnnualBudget(null);
+            // Apply real trade-off consequences from their exact ₦100T split!
+            const riceShift = food >= 30 ? -7000 : food <= 15 ? +8000 : 0;
+            const fuelShift = food >= 30 ? -60 : food <= 15 ? +70 : 0;
+            const powerShift = power >= 30 ? +1100 : power <= 15 ? -700 : 0;
+            const secShift = sec >= 30 ? +10 : sec <= 15 ? -9 : 0;
+            const cabalShift = senate >= 30 ? +12 : senate <= 15 ? -14 : 0;
+
+            setRicePrice((r) => Math.max(48000, Math.min(185000, r + riceShift)));
+            setFuelPrice((f) => Math.max(580, Math.min(1950, f + fuelShift)));
+            setPowerMw((mw) => Math.max(1500, Math.min(14000, mw + powerShift)));
+            setSecurity((s) => clamp(s + secShift));
+            setCabalGrip((c) => clamp(c + cabalShift));
+
+            const msg = `💰 ${activeAnnualBudget} BUDGET LOCKED! Food ₦${food}T · Power ₦${power}T · Sec ₦${sec}T · Senate ₦${senate}T`;
+            setHeadline(msg);
+            setImpactToast(msg);
+            setTimeout(() => setImpactToast(null), 3600);
+          }}
+        />
       )}
 
       {/* LIVE SPOKEN INCOMING PHONE CALL MODAL */}

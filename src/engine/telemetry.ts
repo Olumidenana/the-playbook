@@ -29,6 +29,29 @@ export async function fetchPlaybookStats(): Promise<PlaybookLiveStats> {
   return { playingNow: 1, totalRegistered: 0, totalCompleted: 0 };
 }
 
+export interface LeaderboardEntry {
+  player_name: string;
+  final_grade: string | null;
+  rice_price: number | null;
+  fuel_price: number | null;
+  mental_health: number | null;
+}
+
+/** Fetches Top 5 Best Presidents live from the Cloudflare Worker / Supabase DB */
+export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
+  try {
+    if (!isWorkerOrigin()) return [];
+    const res = await fetch('/api/leaderboard', { cache: 'no-store' });
+    if (res.ok) {
+      const data = (await res.json()) as { leaders?: LeaderboardEntry[] };
+      return data.leaders ?? [];
+    }
+  } catch {
+    // Ignore
+  }
+  return [];
+}
+
 /** Registers this IP ONCE on the Cloudflare edge (same IP can NEVER register twice!) */
 export async function logPlayerStart(playerName: string, candidateMode: 'preset' | 'custom') {
   try {

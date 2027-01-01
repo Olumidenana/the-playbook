@@ -62,6 +62,21 @@ export default {
       );
     }
 
+    if (url.pathname === '/api/leaderboard' && request.method === 'GET') {
+      const lbRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/playbook_runs?select=player_name,final_grade,rice_price,fuel_price,mental_health&status=eq.completed&rice_price=not.is.null&order=rice_price.asc,mental_health.desc&limit=5`,
+        { headers: sbHeaders }
+      );
+      const rows = (await lbRes.json().catch(() => [])) as {
+        player_name: string;
+        final_grade: string | null;
+        rice_price: number | null;
+        fuel_price: number | null;
+        mental_health: number | null;
+      }[];
+      return Response.json({ leaders: rows }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+
     if (url.pathname === '/api/register' && request.method === 'POST') {
       const body = (await request.json().catch(() => ({}))) as {
         playerName?: string;
