@@ -62,6 +62,7 @@ import {
 import { LiveCallEvent, LiveCallModal } from './components/LiveCallModal';
 import { PhysicalDice } from './components/PhysicalDice';
 import { ReElectionCampaignModal } from './components/ReElectionCampaignModal';
+import { TownhallChatDrawer } from './components/TownhallChatDrawer';
 import { downloadPresidentialScorecard } from './components/ScorecardDownload';
 import { playDiceRoll, playStamp, playTokenHop } from './engine/sound';
 import {
@@ -1195,6 +1196,7 @@ export default function App() {
             </div>
           )}
         </div>
+        <TownhallChatDrawer defaultAuthorName={activePlayerName} />
       </div>
     );
   }
@@ -1960,6 +1962,7 @@ export default function App() {
           </div>
         </div>
       )}
+      <TownhallChatDrawer defaultAuthorName={activePlayerName} />
     </div>
   );
 }

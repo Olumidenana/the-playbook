@@ -161,6 +161,180 @@ export default {
       return Response.json({ ok: true });
     }
 
+    // LIVE TOWNHALL CHAT: GET messages + aggregated Agree/Disagree counts (never exposes ip_hash!)
+    if (url.pathname === '/api/chat' && request.method === 'GET') {
+      const ipHash = await hashIp(clientIp);
+      const msgRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/playbook_chat?select=id,author_name,message,stance,created_at&order=created_at.desc&limit=40`,
+        { headers: sbHeaders }
+      );
+      const msgs = (await msgRes.json().catch(() => [])) as {
+        id: number;
+        author_name: string;
+        message: string;
+        stance: 'general' | 'reform' | 'reality' | 'humor';
+        created_at: string;
+      }[];
+
+      const ids = msgs.map((m) => m.id);
+      const agreeMap = new Map<number, number>();
+      const disagreeMap = new Map<number, number>();
+      const myVoteMap = new Map<number, 'agree' | 'disagree'>();
+
+      if (ids.length > 0) {
+        const voteRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/playbook_chat_votes?select=message_id,ip_hash,vote&message_id=in.(${ids.join(',')})`,
+          { headers: sbHeaders }
+        );
+        const votes = (await voteRes.json().catch(() => [])) as {
+          message_id: number;
+          ip_hash: string;
+          vote: 'agree' | 'disagree';
+        }[];
+        for (const v of votes) {
+          if (v.vote === 'agree') agreeMap.set(v.message_id, (agreeMap.get(v.message_id) ?? 0) + 1);
+          else disagreeMap.set(v.message_id, (disagreeMap.get(v.message_id) ?? 0) + 1);
+          if (v.ip_hash === ipHash) myVoteMap.set(v.message_id, v.vote);
+        }
+      }
+
+      return Response.json(
+        {
+          messages: msgs.map((m) => ({
+            id: m.id,
+            authorName: m.author_name,
+            message: m.message,
+            stance: m.stance,
+            createdAt: m.created_at,
+            agreeCount: agreeMap.get(m.id) ?? 0,
+            disagreeCount: disagreeMap.get(m.id) ?? 0,
+            myVote: myVoteMap.get(m.id) ?? null,
+          })),
+        },
+        { headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
+    // LIVE TOWNHALL CHAT: POST new message (with edge IP cooldown anti-spam)
+    if (url.pathname === '/api/chat' && request.method === 'POST') {
+      const body = (await request.json().catch(() => ({}))) as {
+        authorName?: string;
+        message?: string;
+        stance?: string;
+      };
+      const authorName = String(body.authorName || 'Citizen').trim().slice(0, 30);
+      const message = String(body.message || '').trim().slice(0, 240);
+      const allowedStances = ['general', 'reform', 'reality', 'humor'];
+      const stance = allowedStances.includes(String(body.stance)) ? String(body.stance) : 'general';
+
+      if (message.length < 2) {
+        return Response.json({ error: 'Write a short message first.' }, { status: 400 });
+      }
+
+      const ipHash = await hashIp(clientIp);
+      // Light 4-second anti-spam cooldown per IP
+      const recentCutoff = new Date(Date.now() - 4000).toISOString();
+      const recentRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/playbook_chat?select=id&ip_hash=eq.${ipHash}&created_at=gte.${encodeURIComponent(recentCutoff)}&limit=1`,
+        { headers: sbHeaders }
+      );
+      const recentRows = (await recentRes.json().catch(() => [])) as { id: number }[];
+      if (recentRows.length > 0) {
+        return Response.json({ error: 'Easy! Wait a few seconds before posting again.' }, { status: 429 });
+      }
+
+      const insRes = await fetch(`${SUPABASE_URL}/rest/v1/playbook_chat`, {
+        method: 'POST',
+        headers: { ...sbHeaders, Prefer: 'return=representation' },
+        body: JSON.stringify({
+          author_name: authorName || 'Citizen',
+          message,
+          stance,
+          ip_hash: ipHash,
+        }),
+      });
+      if (!insRes.ok) {
+        return Response.json({ error: 'Could not post right now. Try again.' }, { status: 500 });
+      }
+      const created = (await insRes.json().catch(() => [])) as {
+        id: number;
+        author_name: string;
+        message: string;
+        stance: 'general' | 'reform' | 'reality' | 'humor';
+        created_at: string;
+      }[];
+      const row = created[0];
+      return Response.json(
+        {
+          ok: true,
+          message: row
+            ? {
+                id: row.id,
+                authorName: row.author_name,
+                message: row.message,
+                stance: row.stance,
+                createdAt: row.created_at,
+                agreeCount: 0,
+                disagreeCount: 0,
+                myVote: null,
+              }
+            : null,
+        },
+        { status: 201 }
+      );
+    }
+
+    // LIVE TOWNHALL CHAT: POST Agree / Disagree vote (1 vote per IP per message, switchable!)
+    if (url.pathname === '/api/chat/vote' && request.method === 'POST') {
+      const body = (await request.json().catch(() => ({}))) as {
+        messageId?: number;
+        vote?: string;
+      };
+      const messageId = Number(body.messageId);
+      const vote = body.vote === 'agree' ? 'agree' : body.vote === 'disagree' ? 'disagree' : null;
+      if (!Number.isInteger(messageId) || messageId <= 0 || !vote) {
+        return Response.json({ error: 'Invalid vote payload.' }, { status: 400 });
+      }
+
+      const ipHash = await hashIp(clientIp);
+      const existingRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/playbook_chat_votes?select=id,vote&message_id=eq.${messageId}&ip_hash=eq.${ipHash}&limit=1`,
+        { headers: sbHeaders }
+      );
+      const existing = (await existingRes.json().catch(() => [])) as { id: number; vote: string }[];
+
+      if (existing.length > 0) {
+        if (existing[0].vote !== vote) {
+          await fetch(`${SUPABASE_URL}/rest/v1/playbook_chat_votes?id=eq.${existing[0].id}`, {
+            method: 'PATCH',
+            headers: sbHeaders,
+            body: JSON.stringify({ vote }),
+          });
+        }
+      } else {
+        await fetch(`${SUPABASE_URL}/rest/v1/playbook_chat_votes`, {
+          method: 'POST',
+          headers: sbHeaders,
+          body: JSON.stringify({ message_id: messageId, ip_hash: ipHash, vote }),
+        });
+      }
+
+      // Return fresh exact counts for this message
+      const allVotesRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/playbook_chat_votes?select=vote&message_id=eq.${messageId}`,
+        { headers: sbHeaders }
+      );
+      const allVotes = (await allVotesRes.json().catch(() => [])) as { vote: 'agree' | 'disagree' }[];
+      let agreeCount = 0;
+      let disagreeCount = 0;
+      for (const v of allVotes) {
+        if (v.vote === 'agree') agreeCount++;
+        else disagreeCount++;
+      }
+
+      return Response.json({ ok: true, messageId, agreeCount, disagreeCount, myVote: vote });
+    }
+
     return env.ASSETS.fetch(request);
   },
 };

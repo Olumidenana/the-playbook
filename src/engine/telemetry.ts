@@ -97,3 +97,79 @@ export async function logPlayerCompletion(payload: {
     // Non-blocking telemetry
   }
 }
+
+export type TownhallStance = 'general' | 'reform' | 'reality' | 'humor';
+
+export interface TownhallMessage {
+  id: number;
+  authorName: string;
+  message: string;
+  stance: TownhallStance;
+  createdAt: string;
+  agreeCount: number;
+  disagreeCount: number;
+  myVote: 'agree' | 'disagree' | null;
+}
+
+export async function fetchTownhallMessages(): Promise<TownhallMessage[]> {
+  try {
+    if (!isWorkerOrigin()) return [];
+    const res = await fetch('/api/chat', { cache: 'no-store' });
+    if (res.ok) {
+      const data = (await res.json()) as { messages?: TownhallMessage[] };
+      return data.messages ?? [];
+    }
+  } catch {
+    // Ignore transient network errors
+  }
+  return [];
+}
+
+export async function postTownhallMessage(
+  authorName: string,
+  message: string,
+  stance: TownhallStance
+): Promise<{ ok: boolean; message?: TownhallMessage; error?: string }> {
+  try {
+    if (!isWorkerOrigin()) {
+      return { ok: false, error: 'Live chat runs on the deployed Cloudflare site.' };
+    }
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorName, message, stance }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      message?: TownhallMessage;
+      error?: string;
+    };
+    if (!res.ok) return { ok: false, error: data.error || 'Could not post right now.' };
+    return { ok: true, message: data.message };
+  } catch {
+    return { ok: false, error: 'Network error — try again.' };
+  }
+}
+
+export async function voteTownhallMessage(
+  messageId: number,
+  vote: 'agree' | 'disagree'
+): Promise<{ agreeCount: number; disagreeCount: number; myVote: 'agree' | 'disagree' } | null> {
+  try {
+    if (!isWorkerOrigin()) return null;
+    const res = await fetch('/api/chat/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messageId, vote }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      agreeCount: number;
+      disagreeCount: number;
+      myVote: 'agree' | 'disagree';
+    };
+    return data;
+  } catch {
+    return null;
+  }
+}
