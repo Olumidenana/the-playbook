@@ -900,7 +900,7 @@ export default function App() {
               </div>
               <div>
                 <div className="flex justify-between font-bold text-[#14201A]">
-                  <span>🍚 Rice Goal</span>
+                  <span>🍚 Food &amp; Agric</span>
                   <span className="font-monopoly text-emerald-800">₦{(idealTargets.rice / 1000).toFixed(0)}k</span>
                 </div>
                 <input
@@ -915,7 +915,7 @@ export default function App() {
               </div>
               <div>
                 <div className="flex justify-between font-bold text-[#14201A]">
-                  <span>⚡ Power Goal</span>
+                  <span>⚡ Power &amp; Edu</span>
                   <span className="font-monopoly text-emerald-800">{(idealTargets.powerMw / 1000).toFixed(1)}k MW</span>
                 </div>
                 <input
@@ -930,7 +930,7 @@ export default function App() {
               </div>
               <div>
                 <div className="flex justify-between font-bold text-[#14201A]">
-                  <span>🛡️ Security</span>
+                  <span>🛡️ Safety (↑=Safer)</span>
                   <span className="font-monopoly text-emerald-800">{idealTargets.security}%</span>
                 </div>
                 <input
@@ -1223,7 +1223,7 @@ export default function App() {
             </div>
           )}
 
-          {/* CLEAR VISUAL 4-YEAR TERM PROGRESS BAR + LIVE DISTANCE TO YOUR IDEAL NIGERIA */}
+          {/* CLEAR VISUAL 4-YEAR TERM PROGRESS BAR + LIVE DISTANCE & ESTIMATED YEARS TO YOUR IDEAL NIGERIA */}
           {(() => {
             const goalProg = computeIdealNigeriaProgress(idealTargets, {
               fuel: fuelPrice,
@@ -1231,11 +1231,25 @@ export default function App() {
               powerMw,
               security,
             });
+            const quartersElapsed = Math.max(1, turn - 1);
+            const pctPerQuarter = goalProg.overallPct / quartersElapsed;
+            const estYearsText =
+              goalProg.overallPct >= 100
+                ? '✅ IDEAL NIGERIA ACHIEVED!'
+                : turn === 1
+                  ? '⏱️ Est. Pace: 4.0 Yrs'
+                  : pctPerQuarter >= 6
+                    ? `⏱️ On Pace: ~${Math.max(1, Math.round((100 - goalProg.overallPct) / pctPerQuarter / 4 * 10) / 10)} Yrs Left`
+                    : pctPerQuarter >= 2
+                      ? `⏱️ Slow Pace: ~${Math.min(25, Math.round((100 - goalProg.overallPct) / pctPerQuarter / 4))} Yrs To Goal`
+                      : '⏱️ Stalled / Moving Backwards (25+ Yrs)';
+
             return (
               <div className="mt-2 border-t border-white/10 pt-2">
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[9px] font-bold tracking-wider uppercase">
                   <span className="text-emerald-300">
-                    🎯 YOUR IDEAL NIGERIA: <strong>{goalProg.overallPct}% REACHED</strong> ({goalProg.metCount}/4 GOALS HIT)
+                    🎯 IDEAL NIGERIA: <strong>{goalProg.overallPct}%</strong> ({goalProg.metCount}/4) ·{' '}
+                    <span className="text-amber-300">{estYearsText}</span>
                   </span>
                   <span className="text-[#F5DE9E]">
                     {Math.max(0, MAX_TURNS - turn + 1)} Qtrs Left → 🗳️ {termNumber === 1 ? 'Campaign Night' : 'Legacy Verdict'}
@@ -1248,7 +1262,8 @@ export default function App() {
                   />
                 </div>
                 <div className="mt-1 flex flex-wrap justify-between gap-1 text-[8.5px] text-slate-400">
-                  <span>Targets: ⛽ ₦{idealTargets.fuel} · 🍚 ₦{(idealTargets.rice / 1000).toFixed(0)}k · ⚡ {(idealTargets.powerMw / 1000).toFixed(1)}kMW · 🛡️ {idealTargets.security}%</span>
+                  <span>Goals: ⛽ ₦{idealTargets.fuel} · 🍚 ₦{(idealTargets.rice / 1000).toFixed(0)}k · ⚡ {(idealTargets.powerMw / 1000).toFixed(1)}kMW · 🛡️ {idealTargets.security}% Safe</span>
+                  <span className="hidden sm:inline">6 Zones Live · Agric, Edu &amp; Health Active</span>
                 </div>
               </div>
             );
@@ -1280,8 +1295,8 @@ export default function App() {
                 {(powerMw / 1000).toFixed(1)}kMW
               </div>
             </div>
-            <div className="rounded-lg bg-black/35 px-1 py-1">
-              <div className="text-[8px] font-semibold text-slate-400 sm:text-[9px]">SECURITY</div>
+            <div className="rounded-lg bg-black/35 px-1 py-1" title="Higher % = Safer highways, farms & cities">
+              <div className="text-[8px] font-semibold text-slate-400 sm:text-[9px]">SAFETY ↑</div>
               <div className={`font-monopoly text-[11px] font-bold sm:text-sm ${security >= 68 ? 'text-emerald-400' : security <= 40 ? 'text-rose-400' : 'text-amber-300'}`}>
                 {security}%
               </div>
