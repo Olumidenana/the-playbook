@@ -1707,6 +1707,130 @@ export function resolveDynamicSectorScenario(
     choices: tile.choices!,
   };
 
+  // NNPC OIL (id 1) reacts to painful pump prices (>= ₦1,100/L)
+  if (tile.id === 1 && macro.fuelPrice >= 1100) {
+    return {
+      contextTag: `PUMP FIRE · ₦${macro.fuelPrice.toLocaleString()}/L`,
+      dilemma: `Filling stations locked gates and switched boards to ₦${macro.fuelPrice.toLocaleString()}/L overnight! Danfo fares just doubled, office workers are trekking, and every WhatsApp group is blaming Aso Rock.`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Audit NNPC Depots & Fast-Track CNG Buses',
+          desc: 'Open local refining bottlenecks, publish landing costs live, and cushion commuters on major routes.',
+          costLabel: '-₦11T · Pump Cools',
+          effect: { treasury: -11, hope: +11, mentalHealth: +10, cabalGrip: -11, headline: '⛽ Live depot audit shakes fuel marketers — CNG buses roll into rush hour!' },
+        },
+        {
+          kind: 'palliative',
+          label: 'Drop Temporary Pump Relief From Reserves',
+          desc: 'Brings quick smiles at the station this week, though the debt clock speeds up quietly.',
+          costLabel: '-₦13T · Quick Relief',
+          effect: { treasury: -13, hope: +7, mentalHealth: +5, cabalGrip: +4, headline: '⛽ Queues shorten and commuters breathe — Treasury feels the squeeze.' },
+        },
+        {
+          kind: 'playbook',
+          label: 'Blame "Hoarders" & Hike Depot Levies',
+          desc: 'Tough cameras at one filling station while extra revenue quietly lands in Abuja coffers.',
+          costLabel: '+₦9T · Street Boils',
+          effect: { treasury: +9, hope: -11, mentalHealth: -13, cabalGrip: +10, headline: '😤 One station sealed for TV; black-market kegs hit ₦1,800/L!' },
+        },
+      ],
+    };
+  }
+
+  // NEPA GRID (id 3) reacts to weak generation (<= 4,300 MW)
+  if (tile.id === 3 && macro.powerMw <= 4300) {
+    return {
+      contextTag: `DARKNESS ALERT · ${(macro.powerMw / 1000).toFixed(1)}k MW`,
+      dilemma: `The grid is crawling at ${(macro.powerMw / 1000).toFixed(1)}k MW — barbers, tailors, and hospitals are running gen until their ears ring! The Power Minister swears "give me one more ribbon-cutting."`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Fund State Solar & Estate Mini-Grids Now',
+          desc: 'Bypass the fragile single wire so cities & markets generate their own steady light.',
+          costLabel: '-₦12T · Power Jumps',
+          effect: { treasury: -12, hope: +12, mentalHealth: +13, cabalGrip: -9, headline: '☀️ Independent solar mini-grids light up markets — generator sellers panic!' },
+        },
+        {
+          kind: 'palliative',
+          label: 'Keep "Band A" Lit & Ration Everyone Else',
+          desc: 'Saves banks and VIP districts from blackout while side streets sleep in heat.',
+          costLabel: '-₦5T · Split Streets',
+          effect: { treasury: -5, hope: -4, mentalHealth: -6, cabalGrip: +6, headline: '⚡ Band A glows while neighbors drag extension cords across the fence.' },
+        },
+        {
+          kind: 'playbook',
+          label: 'Hike Meter Tariffs & Blame "Rain & Birds"',
+          desc: 'DisCos collect bigger bills immediately while citizens keep buying petrol for gen.',
+          costLabel: '+₦8T · Zero Mercy',
+          effect: { treasury: +8, hope: -12, mentalHealth: -14, cabalGrip: +10, headline: '🔌 Prepaid tokens vanish twice as fast — Twitter trends #NEPAIsAScam!' },
+        },
+      ],
+    };
+  }
+
+  // GAS / DISCO (id 4) reacts to weak power OR tight treasury
+  if (tile.id === 4 && (macro.powerMw <= 4600 || macro.treasury <= 62)) {
+    return {
+      contextTag: `VALVE THREAT · ${(macro.powerMw / 1000).toFixed(1)}k MW`,
+      dilemma: `Gas suppliers just threatened to shut the valves over unpaid arrears, while DisCos cry "let us bill homes harder or the whole country stays dark tonight!"`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Audit Metered Bills & Pay Verified Gas Only',
+          desc: 'Stop paying ghost invoices and meter every customer properly so real power gets funded.',
+          costLabel: '-₦9T · Real Light',
+          effect: { treasury: -9, hope: +10, mentalHealth: +10, cabalGrip: -10, headline: '🛢️ Ghost gas bills slashed — real turbines hum back to life!' },
+        },
+        {
+          kind: 'palliative',
+          label: 'Sign 90-Day Truce With IOUs & Promises',
+          desc: 'Keeps gas humming till next quarter, kicking the real showdown down the road.',
+          costLabel: '-₦5T · Buys Time',
+          effect: { treasury: -5, hope: +1, mentalHealth: -2, cabalGrip: +3, headline: '🤝 Emergency truce keeps lights flickering — for now.' },
+        },
+        {
+          kind: 'playbook',
+          label: 'Hand Pipeline Deal to a Loud Godfather',
+          desc: 'Zero tender, massive payout — guarantees silence inside Abuja while leaks stay open.',
+          costLabel: '-₦9T · +14 Cabal',
+          effect: { treasury: -9, hope: -9, mentalHealth: -10, cabalGrip: +14, headline: '💸 New "consultant" cashes out; your bedside fan still shuts off at 2 AM.' },
+        },
+      ],
+    };
+  }
+
+  // CBN VAULT (id 9) reacts to hot dollar (>= ₦1,600) OR tight cash (<= ₦58T)
+  if (tile.id === 9 && (macro.dollarRate >= 1600 || macro.treasury <= 58)) {
+    return {
+      contextTag: `NAIRA HEAT · ₦${macro.dollarRate.toLocaleString()}/$`,
+      dilemma: `Dollar just hit ₦${macro.dollarRate.toLocaleString()}! Wuse BDC phones won't stop ringing, spare parts jumped overnight, and diaspora parents are begging CBN to open the window.`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'One Transparent FX Rate + Export Incentives',
+          desc: 'Kill the insider discount window so connected politicians stop flipping dollars for free.',
+          costLabel: '-₦8T · Trust Rises',
+          effect: { treasury: -8, hope: +9, mentalHealth: +9, cabalGrip: -12, headline: '🏦 Insider FX arbitrage ends — honest exporters celebrate a fair field!' },
+        },
+        {
+          kind: 'palliative',
+          label: 'Burn Reserves to Calm the Street This Month',
+          desc: 'Cools prices fast for importers & travelers while quietly shrinking the rainy-day buffer.',
+          costLabel: '-₦12T · Thin Cushion',
+          effect: { treasury: -12, hope: +6, mentalHealth: +4, cabalGrip: +4, headline: '💵 Quick dollar drop wins headlines — economists eye shrinking reserves.' },
+        },
+        {
+          kind: 'playbook',
+          label: 'Raid Fintech Apps & Print Emergency Naira',
+          desc: 'Pays urgent government bills by Friday while market women reprice everything by Monday.',
+          costLabel: '+₦14T · Price Shock',
+          effect: { treasury: +14, hope: -12, mentalHealth: -14, cabalGrip: +11, headline: '📉 Cash hits Abuja desks; bread & pure water quietly jump before sunset.' },
+        },
+      ],
+    };
+  }
+
   // DEFENCE (id 18) reacts to low Safety vs. low Treasury
   if (tile.id === 18) {
     if (macro.security < 58) {
