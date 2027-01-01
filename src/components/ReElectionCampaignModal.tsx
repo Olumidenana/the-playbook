@@ -9,6 +9,7 @@ interface ReElectionCampaignModalProps {
   ricePrice: number;
   dollarRate: number;
   powerMw: number;
+  security: number;
   mentalHealth: number;
   hope: number;
   cabalGrip: number;
@@ -26,6 +27,7 @@ export function ReElectionCampaignModal({
   ricePrice,
   dollarRate,
   powerMw,
+  security,
   mentalHealth,
   hope,
   cabalGrip,
@@ -42,6 +44,7 @@ export function ReElectionCampaignModal({
     rice: ricePrice,
     dollar: dollarRate,
     powerMw,
+    security,
     peace: mentalHealth,
   });
 
@@ -110,6 +113,7 @@ export function ReElectionCampaignModal({
                 rice: ricePrice,
                 dollar: dollarRate,
                 powerMw,
+                security,
                 peace: mentalHealth,
               })}
             </div>

@@ -267,6 +267,7 @@ export default function App() {
   const [ricePrice, setRicePrice] = useState(98000); // ₦ per 50kg bag
   const [dollarRate, setDollarRate] = useState(1580); // ₦/$
   const [powerMw, setPowerMw] = useState(4200); // National Grid MW
+  const [security, setSecurity] = useState(52); // National Security Index (0..100%)
 
   const [sectorStatus, setSectorStatus] = useState<Record<number, SectorStatus>>({});
   const [headline, setHeadline] = useState('Sworn in at Eagle Square — tap NEXT MOVE to govern Nigeria.');
@@ -355,6 +356,7 @@ export default function App() {
     setRicePrice(98000);
     setDollarRate(1580);
     setPowerMw(4200);
+    setSecurity(52);
     setSectorStatus({});
     setHeadline(`${displayName} sworn in at Eagle Square — tap ROLL to govern Nigeria.`);
     setCitizenVoice(
@@ -415,6 +417,7 @@ export default function App() {
         rice: ricePrice,
         dollar: dollarRate,
         powerMw,
+        security,
         peace: mentalHealth,
       });
       setElectionResult(`2-TERM LEGACY (8 YRS) · ${kept ? 'PROMISE KEPT' : 'PROMISE BROKEN'}`);
@@ -537,11 +540,14 @@ export default function App() {
     const nextCabal = clamp(cabalGrip + choice.effect.cabalGrip);
     const nextTurn = turn + 1;
 
-    // Move REAL Nigerian Economic Reality based on your exact policy choice!
+    // Move REAL Nigerian Economic & Security Reality based on your exact policy choice!
     const fuelDelta = choice.kind === 'reform' ? -75 : choice.kind === 'palliative' ? +25 : +115;
     const riceDelta = choice.kind === 'reform' ? -8500 : choice.kind === 'palliative' ? +2500 : +11500;
+    const secDelta = choice.kind === 'reform' ? +6 : choice.kind === 'palliative' ? -2 : -7;
     const nextFuel = Math.max(580, Math.min(1950, fuelPrice + fuelDelta));
     const nextRice = Math.max(48000, Math.min(185000, ricePrice + riceDelta));
+
+    setSecurity((s) => clamp(s + secDelta));
 
     if (choice.kind === 'reform') {
       setFuelPrice(nextFuel);
@@ -563,7 +569,7 @@ export default function App() {
     // Juicy post-signature delta banner so players feel the exact consequence AFTER committing!
     const fmt = (n: number, unit = '') => `${n >= 0 ? '+' : ''}${n}${unit}`;
     setImpactToast(
-      `SIGNED! ⛽ Fuel ${fmt(fuelDelta)} · 🍚 Rice ${riceDelta >= 0 ? '+' : '-'}₦${(Math.abs(riceDelta) / 1000).toFixed(1)}k · 🧠 Peace ${fmt(choice.effect.mentalHealth, '%')} · 🏛️ Senate ${fmt(choice.effect.cabalGrip, '%')}`
+      `SIGNED! ⛽ Fuel ${fmt(fuelDelta)} · 🍚 Rice ${riceDelta >= 0 ? '+' : '-'}₦${(Math.abs(riceDelta) / 1000).toFixed(1)}k · 🛡️ Sec ${fmt(secDelta, '%')} · 🧠 Peace ${fmt(choice.effect.mentalHealth, '%')}`
     );
     setTimeout(() => setImpactToast(null), 3200);
 
@@ -983,7 +989,7 @@ export default function App() {
             <div className="font-monopoly text-[11px] font-bold tracking-wider text-[#0B291E] uppercase">
               🎯 Pick Your Day-1 Promise (Citizens Will Hold You To This On Election Day):
             </div>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {TENURE_PROMISES.map((pr) => {
                 const active = selectedPromise.id === pr.id;
                 return (
@@ -1094,6 +1100,7 @@ export default function App() {
                   rice: ricePrice,
                   dollar: dollarRate,
                   powerMw,
+                  security,
                   peace: mentalHealth,
                 })}
               </span>
@@ -1109,30 +1116,36 @@ export default function App() {
             </div>
           </div>
 
-          {/* REAL CURRENT NIGERIAN ECONOMY STRIP (Live prices every Nigerian feels!) */}
-          <div className="mt-2 grid grid-cols-4 gap-1.5 border-t border-white/10 pt-2 text-center text-[10px] sm:text-[11px]">
-            <div className="rounded-lg bg-black/35 px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-slate-400">FUEL / LITRE</div>
-              <div className={`font-monopoly text-xs font-bold sm:text-sm ${fuelPrice <= 950 ? 'text-emerald-400' : fuelPrice >= 1200 ? 'text-rose-400' : 'text-amber-300'}`}>
+          {/* REAL CURRENT NIGERIAN ECONOMY & SECURITY STRIP (Live realities every Nigerian feels!) */}
+          <div className="mt-2 grid grid-cols-5 gap-1 border-t border-white/10 pt-2 text-center text-[9px] sm:gap-1.5 sm:text-[11px]">
+            <div className="rounded-lg bg-black/35 px-1 py-1">
+              <div className="text-[8px] font-semibold text-slate-400 sm:text-[9px]">FUEL</div>
+              <div className={`font-monopoly text-[11px] font-bold sm:text-sm ${fuelPrice <= 950 ? 'text-emerald-400' : fuelPrice >= 1200 ? 'text-rose-400' : 'text-amber-300'}`}>
                 ₦{fuelPrice.toLocaleString()}
               </div>
             </div>
-            <div className="rounded-lg bg-black/35 px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-slate-400">50KG RICE</div>
-              <div className={`font-monopoly text-xs font-bold sm:text-sm ${ricePrice <= 85000 ? 'text-emerald-400' : ricePrice >= 115000 ? 'text-rose-400' : 'text-amber-300'}`}>
-                ₦{ricePrice.toLocaleString()}
+            <div className="rounded-lg bg-black/35 px-1 py-1">
+              <div className="text-[8px] font-semibold text-slate-400 sm:text-[9px]">RICE</div>
+              <div className={`font-monopoly text-[11px] font-bold sm:text-sm ${ricePrice <= 85000 ? 'text-emerald-400' : ricePrice >= 115000 ? 'text-rose-400' : 'text-amber-300'}`}>
+                ₦{(ricePrice / 1000).toFixed(0)}k
               </div>
             </div>
-            <div className="rounded-lg bg-black/35 px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-slate-400">EXCHANGE RATE</div>
-              <div className={`font-monopoly text-xs font-bold sm:text-sm ${dollarRate <= 1400 ? 'text-emerald-400' : dollarRate >= 1750 ? 'text-rose-400' : 'text-amber-300'}`}>
-                ₦{dollarRate.toLocaleString()}/$
+            <div className="rounded-lg bg-black/35 px-1 py-1">
+              <div className="text-[8px] font-semibold text-slate-400 sm:text-[9px]">FX /$</div>
+              <div className={`font-monopoly text-[11px] font-bold sm:text-sm ${dollarRate <= 1400 ? 'text-emerald-400' : dollarRate >= 1750 ? 'text-rose-400' : 'text-amber-300'}`}>
+                ₦{dollarRate.toLocaleString()}
               </div>
             </div>
-            <div className="rounded-lg bg-black/35 px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-slate-400">POWER GRID</div>
-              <div className={`font-monopoly text-xs font-bold sm:text-sm ${powerMw >= 5500 ? 'text-emerald-400' : powerMw <= 3200 ? 'text-rose-400' : 'text-sky-300'}`}>
-                {powerMw.toLocaleString()} MW
+            <div className="rounded-lg bg-black/35 px-1 py-1">
+              <div className="text-[8px] font-semibold text-slate-400 sm:text-[9px]">POWER</div>
+              <div className={`font-monopoly text-[11px] font-bold sm:text-sm ${powerMw >= 5500 ? 'text-emerald-400' : powerMw <= 3200 ? 'text-rose-400' : 'text-sky-300'}`}>
+                {(powerMw / 1000).toFixed(1)}kMW
+              </div>
+            </div>
+            <div className="rounded-lg bg-black/35 px-1 py-1">
+              <div className="text-[8px] font-semibold text-slate-400 sm:text-[9px]">SECURITY</div>
+              <div className={`font-monopoly text-[11px] font-bold sm:text-sm ${security >= 68 ? 'text-emerald-400' : security <= 40 ? 'text-rose-400' : 'text-amber-300'}`}>
+                {security}%
               </div>
             </div>
           </div>
@@ -1424,6 +1437,7 @@ export default function App() {
           ricePrice={ricePrice}
           dollarRate={dollarRate}
           powerMw={powerMw}
+          security={security}
           mentalHealth={mentalHealth}
           hope={hope}
           cabalGrip={cabalGrip}

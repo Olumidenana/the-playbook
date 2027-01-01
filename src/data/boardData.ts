@@ -9,12 +9,26 @@ export interface TermEra {
 }
 
 export interface TenurePromise {
-  id: 'food' | 'power' | 'naira';
+  id: 'food' | 'power' | 'security' | 'everything';
   shortLabel: string;
   title: string;
   targetText: string;
-  checkMet: (stats: { fuel: number; rice: number; dollar: number; powerMw: number; peace: number }) => boolean;
-  progressText: (stats: { fuel: number; rice: number; dollar: number; powerMw: number; peace: number }) => string;
+  checkMet: (stats: {
+    fuel: number;
+    rice: number;
+    dollar: number;
+    powerMw: number;
+    security: number;
+    peace: number;
+  }) => boolean;
+  progressText: (stats: {
+    fuel: number;
+    rice: number;
+    dollar: number;
+    powerMw: number;
+    security: number;
+    peace: number;
+  }) => string;
 }
 
 export const TENURE_PROMISES: TenurePromise[] = [
@@ -28,19 +42,28 @@ export const TENURE_PROMISES: TenurePromise[] = [
   },
   {
     id: 'power',
-    shortLabel: '⚡ Stable Power',
-    title: '24/7 Power & Industry',
-    targetText: 'National Grid ≥ 7,500 MW',
-    checkMet: (s) => s.powerMw >= 7500,
-    progressText: (s) => `Grid ${s.powerMw.toLocaleString()} / 7,500 MW`,
+    shortLabel: '⚡ 24/7 Power',
+    title: 'Stable Power & Naira',
+    targetText: 'Grid ≥ 7,500 MW & ₦/$ ≤ 1,250',
+    checkMet: (s) => s.powerMw >= 7500 && s.dollar <= 1250,
+    progressText: (s) => `${s.powerMw.toLocaleString()} MW · ₦${s.dollar}/$`,
   },
   {
-    id: 'naira',
-    shortLabel: '🛡️ Strong Naira',
-    title: 'Strong Naira & Citizen Peace',
-    targetText: 'Dollar ≤ ₦1,250/$ & Peace ≥ 70%',
-    checkMet: (s) => s.dollar <= 1250 && s.peace >= 70,
-    progressText: (s) => `₦${s.dollar}/$ · Peace ${s.peace}%`,
+    id: 'security',
+    shortLabel: '🛡️ End Insecurity',
+    title: 'Safe Highways, Farms & Cities',
+    targetText: 'Security ≥ 78% & Peace ≥ 70%',
+    checkMet: (s) => s.security >= 78 && s.peace >= 70,
+    progressText: (s) => `Security ${s.security}% / 78% · Peace ${s.peace}%`,
+  },
+  {
+    id: 'everything',
+    shortLabel: '🇳🇬 Fix Everything!',
+    title: 'Fix Everything In 1 Term (Hard Mode)',
+    targetText: 'Rice < ₦75k · Grid ≥ 7.5k MW · Security ≥ 75%',
+    checkMet: (s) => s.rice <= 75000 && s.powerMw >= 7500 && s.security >= 75 && s.dollar <= 1250,
+    progressText: (s) =>
+      `Rice ₦${(s.rice / 1000).toFixed(0)}k · ${s.powerMw}MW · Sec ${s.security}%`,
   },
 ];
 

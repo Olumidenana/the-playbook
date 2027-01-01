@@ -43,10 +43,15 @@ export async function fetchPlaybookStats(): Promise<PlaybookLiveStats> {
   }
 }
 
-/** Logs when a player takes the oath of office (registers for a term) */
+const REGISTERED_KEY = 'the_playbook_registered_v1';
+
+/** Logs a unique player registration ONCE per browser/device (replays won't inflate player count!) */
 export async function logPlayerStart(playerName: string, candidateMode: 'preset' | 'custom') {
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs`, {
+    if (typeof window !== 'undefined' && window.localStorage.getItem(REGISTERED_KEY)) {
+      return; // Already counted this unique player!
+    }
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -55,6 +60,9 @@ export async function logPlayerStart(playerName: string, candidateMode: 'preset'
         status: 'started',
       }),
     });
+    if (res.ok && typeof window !== 'undefined') {
+      window.localStorage.setItem(REGISTERED_KEY, '1');
+    }
   } catch {
     // Non-blocking telemetry
   }
