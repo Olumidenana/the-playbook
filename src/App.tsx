@@ -35,14 +35,15 @@ import {
   CANDIDATES,
   CITIZEN_VOICES,
   COLOR_SETS,
+  DEFAULT_IDEAL_TARGETS,
   PLAYBOOK_CARDS,
-  TENURE_PROMISES,
   BoardTile,
   DeckCard,
+  IdealNigeriaTargets,
   PresidentialCandidate,
   SectorStatus,
-  TenurePromise,
   TileChoice,
+  computeIdealNigeriaProgress,
   formatTenureQuarter,
   getCurrentEra,
   getTileGridPos,
@@ -244,7 +245,7 @@ function getShuffledChoices<T>(choices: readonly T[], seed: number): T[] {
 export default function App() {
   const [builderMode, setBuilderMode] = useState<'preset' | 'custom'>('preset');
   const [selectedCandidate, setSelectedCandidate] = useState<PresidentialCandidate>(CANDIDATES[0]);
-  const [selectedPromise, setSelectedPromise] = useState<TenurePromise>(TENURE_PROMISES[0]);
+  const [idealTargets, setIdealTargets] = useState<IdealNigeriaTargets>(DEFAULT_IDEAL_TARGETS);
   const [customConfig, setCustomConfig] = useState<CustomPresidentConfig>({
     name: 'Your Name',
     skinTone: SKIN_TONES[1].hex,
@@ -429,15 +430,13 @@ export default function App() {
         setShowReElection(true);
         return true;
       }
-      const kept = selectedPromise.checkMet({
+      const { overallPct } = computeIdealNigeriaProgress(idealTargets, {
         fuel: fuelPrice,
         rice: ricePrice,
-        dollar: dollarRate,
         powerMw,
         security,
-        peace: mentalHealth,
       });
-      setElectionResult(`2-TERM LEGACY (8 YRS) · ${kept ? 'PROMISE KEPT' : 'PROMISE BROKEN'}`);
+      setElectionResult(`2-TERM LEGACY (8 YRS) · ${overallPct}% OF IDEAL NIGERIA`);
       setGameOverReason('8-YEAR TWO-TERM LEGACY COMPLETE — History has recorded your impact on Nigeria.');
       return true;
     }
@@ -869,8 +868,89 @@ export default function App() {
             </div>
           </div>
 
-          {/* PICK PRESET vs MAKE YOUR OWN PRESIDENT TOGGLE */}
-          <div className="mt-5 flex items-center justify-center gap-2">
+          {/* STEP 1: DESIGN YOUR OWN IDEAL NIGERIA TARGETS BEFORE PICKING YOUR CANDIDATE! */}
+          <div className="mt-4 rounded-xl border-2 border-[#0B291E]/35 bg-white/90 p-3.5 text-left shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-monopoly text-xs font-bold tracking-wider text-[#0B291E] uppercase">
+                STEP 1 · DESIGN YOUR IDEAL NIGERIA (SET YOUR 4-YEAR PROMISE FIGURES)
+              </span>
+              <span className="rounded bg-[#0B291E] px-2 py-0.5 font-monopoly text-[10px] font-bold text-[#F3D792] uppercase">
+                {idealTargets.fuel <= 650 && idealTargets.rice <= 60000 && idealTargets.powerMw >= 9500
+                  ? '🔥 MIRACLE PROMISE (HARD MODE)'
+                  : idealTargets.fuel <= 800 && idealTargets.rice <= 72000
+                    ? '⚡ BOLD REFORM TARGET'
+                    : '🎯 REALISTIC TARGET'}
+              </span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-3 text-[11px] sm:grid-cols-4">
+              <div>
+                <div className="flex justify-between font-bold text-[#14201A]">
+                  <span>⛽ Fuel Goal</span>
+                  <span className="font-monopoly text-emerald-800">₦{idealTargets.fuel}/L</span>
+                </div>
+                <input
+                  type="range"
+                  min={550}
+                  max={1000}
+                  step={50}
+                  value={idealTargets.fuel}
+                  onChange={(e) => setIdealTargets((p) => ({ ...p, fuel: Number(e.target.value) }))}
+                  className="mt-1 h-1.5 w-full cursor-pointer accent-emerald-700"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between font-bold text-[#14201A]">
+                  <span>🍚 Rice Goal</span>
+                  <span className="font-monopoly text-emerald-800">₦{(idealTargets.rice / 1000).toFixed(0)}k</span>
+                </div>
+                <input
+                  type="range"
+                  min={45000}
+                  max={95000}
+                  step={5000}
+                  value={idealTargets.rice}
+                  onChange={(e) => setIdealTargets((p) => ({ ...p, rice: Number(e.target.value) }))}
+                  className="mt-1 h-1.5 w-full cursor-pointer accent-amber-600"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between font-bold text-[#14201A]">
+                  <span>⚡ Power Goal</span>
+                  <span className="font-monopoly text-emerald-800">{(idealTargets.powerMw / 1000).toFixed(1)}k MW</span>
+                </div>
+                <input
+                  type="range"
+                  min={5000}
+                  max={12000}
+                  step={500}
+                  value={idealTargets.powerMw}
+                  onChange={(e) => setIdealTargets((p) => ({ ...p, powerMw: Number(e.target.value) }))}
+                  className="mt-1 h-1.5 w-full cursor-pointer accent-sky-600"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between font-bold text-[#14201A]">
+                  <span>🛡️ Security</span>
+                  <span className="font-monopoly text-emerald-800">{idealTargets.security}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={60}
+                  max={90}
+                  step={5}
+                  value={idealTargets.security}
+                  onChange={(e) => setIdealTargets((p) => ({ ...p, security: Number(e.target.value) }))}
+                  className="mt-1 h-1.5 w-full cursor-pointer accent-emerald-700"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* STEP 2: PICK PRESET vs MAKE YOUR OWN PRESIDENT TOGGLE */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <span className="font-monopoly text-[11px] font-bold tracking-wider text-[#34463D] uppercase">
+              STEP 2 · WHO CAN DELIVER IT?
+            </span>
             <button
               onClick={() => setBuilderMode('preset')}
               className={`font-monopoly cursor-pointer rounded-xl border-2 px-4 py-2 text-xs font-bold tracking-wider uppercase transition ${
@@ -1038,34 +1118,6 @@ export default function App() {
             </div>
           )}
 
-          {/* DAY-1 "MY IDEAL NIGERIA" PROMISE PICKER (1 TAP!) */}
-          <div className="mt-4 rounded-xl border-2 border-[#1D2E25]/25 bg-white/85 p-3 text-left">
-            <div className="font-monopoly text-[11px] font-bold tracking-wider text-[#0B291E] uppercase">
-              🎯 Pick Your Day-1 Promise (Citizens Will Hold You To This On Election Day):
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {TENURE_PROMISES.map((pr) => {
-                const active = selectedPromise.id === pr.id;
-                return (
-                  <button
-                    key={pr.id}
-                    onClick={() => setSelectedPromise(pr)}
-                    className={`cursor-pointer rounded-xl border-2 p-2.5 text-left transition ${
-                      active
-                        ? 'border-[#0B291E] bg-[#0B291E] text-white shadow'
-                        : 'border-[#CBD5CE] bg-[#FAFBF7] text-[#14201A] hover:border-[#0B291E]'
-                    }`}
-                  >
-                    <div className="font-monopoly text-xs font-bold uppercase">{pr.shortLabel}</div>
-                    <div className={`mt-0.5 text-[10px] font-semibold ${active ? 'text-[#F3D792]' : 'text-[#4A5D54]'}`}>
-                      {pr.targetText}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <button
             onClick={startWithActiveCharacter}
             className="font-monopoly mt-5 w-full cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] py-3.5 text-base font-bold tracking-[0.14em] text-[#F3D792] uppercase shadow-[0_5px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px]"
@@ -1171,31 +1223,36 @@ export default function App() {
             </div>
           )}
 
-          {/* CLEAR VISUAL 4-YEAR TERM PROGRESS BAR + LIVE PROMISE TRACKER */}
-          <div className="mt-2 border-t border-white/10 pt-2">
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[9px] font-bold tracking-wider uppercase">
-              <span className="text-emerald-300">
-                🎯 {selectedPromise.shortLabel}:{' '}
-                {selectedPromise.progressText({
-                  fuel: fuelPrice,
-                  rice: ricePrice,
-                  dollar: dollarRate,
-                  powerMw,
-                  security,
-                  peace: mentalHealth,
-                })}
-              </span>
-              <span className="text-[#F5DE9E]">
-                {Math.max(0, MAX_TURNS - turn + 1)} Qtrs Left → 🗳️ {termNumber === 1 ? 'Campaign Night' : 'Legacy Verdict'}
-              </span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                style={{ width: `${Math.min(100, ((turn - 1) / MAX_TURNS) * 100)}%` }}
-                className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-[#F5DE9E] to-amber-400 transition-all duration-500"
-              />
-            </div>
-          </div>
+          {/* CLEAR VISUAL 4-YEAR TERM PROGRESS BAR + LIVE DISTANCE TO YOUR IDEAL NIGERIA */}
+          {(() => {
+            const goalProg = computeIdealNigeriaProgress(idealTargets, {
+              fuel: fuelPrice,
+              rice: ricePrice,
+              powerMw,
+              security,
+            });
+            return (
+              <div className="mt-2 border-t border-white/10 pt-2">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[9px] font-bold tracking-wider uppercase">
+                  <span className="text-emerald-300">
+                    🎯 YOUR IDEAL NIGERIA: <strong>{goalProg.overallPct}% REACHED</strong> ({goalProg.metCount}/4 GOALS HIT)
+                  </span>
+                  <span className="text-[#F5DE9E]">
+                    {Math.max(0, MAX_TURNS - turn + 1)} Qtrs Left → 🗳️ {termNumber === 1 ? 'Campaign Night' : 'Legacy Verdict'}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    style={{ width: `${Math.max(6, goalProg.overallPct)}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-emerald-300 transition-all duration-500"
+                  />
+                </div>
+                <div className="mt-1 flex flex-wrap justify-between gap-1 text-[8.5px] text-slate-400">
+                  <span>Targets: ⛽ ₦{idealTargets.fuel} · 🍚 ₦{(idealTargets.rice / 1000).toFixed(0)}k · ⚡ {(idealTargets.powerMw / 1000).toFixed(1)}kMW · 🛡️ {idealTargets.security}%</span>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* REAL CURRENT NIGERIAN ECONOMY & SECURITY STRIP (Live realities every Nigerian feels!) */}
           <div className="mt-2 grid grid-cols-5 gap-1 border-t border-white/10 pt-2 text-center text-[9px] sm:gap-1.5 sm:text-[11px]">
@@ -1569,7 +1626,7 @@ export default function App() {
       {showReElection && !gameOverReason && (
         <ReElectionCampaignModal
           playerName={activePlayerName}
-          promise={selectedPromise}
+          targets={idealTargets}
           fuelPrice={fuelPrice}
           ricePrice={ricePrice}
           dollarRate={dollarRate}

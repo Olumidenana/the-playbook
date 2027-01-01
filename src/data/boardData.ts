@@ -8,6 +8,54 @@ export interface TermEra {
   subtitle: string;
 }
 
+export interface IdealNigeriaTargets {
+  fuel: number; // e.g. 700 (₦/L, start 1050)
+  rice: number; // e.g. 65000 (₦, start 98000)
+  powerMw: number; // e.g. 8500 (MW, start 4200)
+  security: number; // e.g. 78 (%, start 52)
+}
+
+export const DEFAULT_IDEAL_TARGETS: IdealNigeriaTargets = {
+  fuel: 750,
+  rice: 68000,
+  powerMw: 8000,
+  security: 75,
+};
+
+/** Computes 0..100% how close the player currently is to THEIR OWN custom Ideal Nigeria figures */
+export function computeIdealNigeriaProgress(
+  targets: IdealNigeriaTargets,
+  cur: { fuel: number; rice: number; powerMw: number; security: number }
+): { overallPct: number; metCount: number } {
+  const fuelRatio =
+    targets.fuel >= 1050
+      ? 1
+      : Math.max(0, Math.min(1, (1050 - cur.fuel) / Math.max(1, 1050 - targets.fuel)));
+  const riceRatio =
+    targets.rice >= 98000
+      ? 1
+      : Math.max(0, Math.min(1, (98000 - cur.rice) / Math.max(1, 98000 - targets.rice)));
+  const powerRatio =
+    targets.powerMw <= 4200
+      ? 1
+      : Math.max(0, Math.min(1, (cur.powerMw - 4200) / Math.max(1, targets.powerMw - 4200)));
+  const secRatio =
+    targets.security <= 52
+      ? 1
+      : Math.max(0, Math.min(1, (cur.security - 52) / Math.max(1, targets.security - 52)));
+
+  const metCount =
+    (cur.fuel <= targets.fuel ? 1 : 0) +
+    (cur.rice <= targets.rice ? 1 : 0) +
+    (cur.powerMw >= targets.powerMw ? 1 : 0) +
+    (cur.security >= targets.security ? 1 : 0);
+
+  return {
+    overallPct: Math.round(((fuelRatio + riceRatio + powerRatio + secRatio) / 4) * 100),
+    metCount,
+  };
+}
+
 export interface TenurePromise {
   id: 'food' | 'power' | 'security' | 'everything';
   shortLabel: string;

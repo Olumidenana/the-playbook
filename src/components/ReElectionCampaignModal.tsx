@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Award, CheckCircle2, Vote, XCircle } from 'lucide-react';
-import { TenurePromise } from '../data/boardData';
+import { IdealNigeriaTargets, computeIdealNigeriaProgress } from '../data/boardData';
 
 interface ReElectionCampaignModalProps {
   playerName: string;
-  promise: TenurePromise;
+  targets: IdealNigeriaTargets;
   fuelPrice: number;
   ricePrice: number;
   dollarRate: number;
@@ -22,10 +22,9 @@ const ZONES = ['South-West', 'North-Central', 'North-West', 'North-East', 'South
 
 export function ReElectionCampaignModal({
   playerName,
-  promise,
+  targets,
   fuelPrice,
   ricePrice,
-  dollarRate,
   powerMw,
   security,
   mentalHealth,
@@ -39,14 +38,13 @@ export function ReElectionCampaignModal({
   const [voteShare, setVoteShare] = useState<number | null>(null);
   const [zoneVotes, setZoneVotes] = useState<number[]>([]);
 
-  const promiseKept = promise.checkMet({
+  const { overallPct, metCount } = computeIdealNigeriaProgress(targets, {
     fuel: fuelPrice,
     rice: ricePrice,
-    dollar: dollarRate,
     powerMw,
     security,
-    peace: mentalHealth,
   });
+  const promiseKept = overallPct >= 75 || metCount >= 3;
 
   const runCampaign = (strategy: 'record' | 'palliative' | 'playbook') => {
     setPicked(strategy);
@@ -95,7 +93,7 @@ export function ReElectionCampaignModal({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-monopoly text-xs font-bold tracking-wider uppercase text-[#111D18]">
-                YOUR DAY-1 PROMISE: {promise.title}
+                YOUR IDEAL NIGERIA: {overallPct}% REACHED ({metCount}/4 GOALS HIT)
               </span>
               <span
                 className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-monopoly text-[10px] font-bold uppercase ${
@@ -103,19 +101,14 @@ export function ReElectionCampaignModal({
                 }`}
               >
                 {promiseKept ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
-                {promiseKept ? 'PROMISE KEPT' : 'PROMISE BROKEN'}
+                {promiseKept ? 'PROMISE KEPT' : 'FELL SHORT'}
               </span>
             </div>
-            <div className="mt-1.5 text-xs font-semibold text-[#2E4037]">
-              Target: {promise.targetText} · <strong>Your Actual Year-4 Result:</strong>{' '}
-              {promise.progressText({
-                fuel: fuelPrice,
-                rice: ricePrice,
-                dollar: dollarRate,
-                powerMw,
-                security,
-                peace: mentalHealth,
-              })}
+            <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-[#2E4037]">
+              <div>⛽ Fuel: <strong>₦{fuelPrice}</strong> (Goal ₦{targets.fuel})</div>
+              <div>🍚 Rice: <strong>₦{(ricePrice / 1000).toFixed(0)}k</strong> (Goal ₦{(targets.rice / 1000).toFixed(0)}k)</div>
+              <div>⚡ Power: <strong>{powerMw}MW</strong> (Goal {targets.powerMw}MW)</div>
+              <div>🛡️ Security: <strong>{security}%</strong> (Goal {targets.security}%)</div>
             </div>
           </div>
 
