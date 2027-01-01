@@ -678,7 +678,33 @@ export default function App() {
       'Learn the real math before Election Day: ask every candidate HOW they will fund power, food security, and FX — not just slogans.',
     ];
 
-    return { politicalRealityScore, blindSpot, mentalLimit, actionSteps };
+    // THE BALLOT MIRROR: Reveals which real-life political governing style / voter camp your OWN performance matched!
+    const ballotMirror =
+      playbookCount >= reformCount && playbookCount >= 3
+        ? {
+            camp: 'THE ESTABLISHMENT / STATUS-QUO PLAYBOOK',
+            irony:
+              'Plot twist: you might fiercely criticize "the system" on social media — yet when real pressure hit your desk, you governed using the exact coalition deals, levies, and survival tactics of an Establishment incumbent. Maybe the leader you hate most is closer to how you’d govern than you thought.',
+          }
+        : reformCount >= 4 && cabalGrip > 15
+          ? {
+              camp: 'THE DISRUPTOR / INSTITUTIONAL REFORMER',
+              irony:
+                'Your actions matched an anti-establishment reformer willing to take heat from cabals to fix long-term institutions — though you also felt why voters grow impatient while reforms take time.',
+            }
+          : palliativeCount >= reformCount
+            ? {
+                camp: 'THE POPULIST / COALITION COMPROMISER',
+                irony:
+                  'You leaned toward immediate street relief, subsidies, and keeping political peace — the exact populist instinct that wins loud rallies even when long-term debt quietly piles up.',
+              }
+            : {
+                camp: 'THE EXHAUSTED UNDECIDED / SILENT BOYCOTT',
+                irony:
+                  'Caught between angry lawmakers, tight funds, and stressed households, your term mirrored the exact burnout that makes millions of Nigerians tempted to stay home on Election Day.',
+              };
+
+    return { politicalRealityScore, blindSpot, mentalLimit, actionSteps, ballotMirror };
   };
 
   const diagnosis = getDeepDiagnosis();
@@ -1536,6 +1562,18 @@ export default function App() {
 
             {/* 3-PART REVELATION: POLITICAL LITERACY, MENTAL LIMIT & WHAT TO DO NEXT */}
             <div className="mt-4 space-y-2.5">
+              <div className="rounded-xl border-2 border-[#0B291E] bg-[#0B291E] p-3.5 text-white">
+                <div className="font-monopoly text-[10px] font-bold tracking-[0.2em] text-[#F3D792] uppercase">
+                  🪞 THE BALLOT MIRROR · WHO YOUR OWN DECISIONS MATCH
+                </div>
+                <div className="font-monopoly mt-0.5 text-base font-bold tracking-wide text-emerald-300 uppercase">
+                  {diagnosis.ballotMirror.camp}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                  {diagnosis.ballotMirror.irony}
+                </p>
+              </div>
+
               <div className="rounded-xl border-2 border-[#1A2921]/20 bg-white p-3.5">
                 <div className="flex items-center justify-between">
                   <span className="font-monopoly text-xs font-bold tracking-wider text-[#0B291E] uppercase">
