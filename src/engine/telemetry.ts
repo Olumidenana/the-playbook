@@ -31,6 +31,7 @@ export async function fetchPlaybookStats(): Promise<PlaybookLiveStats> {
 
 export interface LeaderboardEntry {
   player_name: string;
+  citizen_tag?: string;
   final_grade: string | null;
   rice_price: number | null;
   fuel_price: number | null;
@@ -119,6 +120,7 @@ export type TownhallStance = 'general' | 'reform' | 'reality' | 'humor';
 export interface TownhallMessage {
   id: number;
   authorName: string;
+  citizenTag?: string;
   message: string;
   stance: TownhallStance;
   createdAt: string;
@@ -131,26 +133,29 @@ export interface TownhallMessage {
 export interface TownhallFeedResponse {
   messages: TownhallMessage[];
   myRecord: PlayerRecordSummary | null;
+  myTag: string | null;
 }
 
 export async function fetchTownhallMessages(): Promise<TownhallFeedResponse> {
   try {
-    if (!isWorkerOrigin()) return { messages: [], myRecord: null };
+    if (!isWorkerOrigin()) return { messages: [], myRecord: null, myTag: null };
     const res = await fetch('/api/chat', { cache: 'no-store' });
     if (res.ok) {
       const data = (await res.json()) as {
         messages?: TownhallMessage[];
         myRecord?: PlayerRecordSummary | null;
+        myTag?: string | null;
       };
       return {
         messages: data.messages ?? [],
         myRecord: data.myRecord ?? null,
+        myTag: data.myTag ?? null,
       };
     }
   } catch {
     // Ignore transient network errors
   }
-  return { messages: [], myRecord: null };
+  return { messages: [], myRecord: null, myTag: null };
 }
 
 export async function postTownhallMessage(

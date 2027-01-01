@@ -39,6 +39,7 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<TownhallMessage[]>([]);
   const [myRecord, setMyRecord] = useState<PlayerRecordSummary | null>(null);
+  const [myTag, setMyTag] = useState<string | null>(null);
   const [expandedProfileId, setExpandedProfileId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [authorName, setAuthorName] = useState(defaultAuthorName || 'Citizen');
@@ -57,6 +58,7 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
     const feed = await fetchTownhallMessages();
     setMessages(feed.messages);
     setMyRecord(feed.myRecord);
+    setMyTag(feed.myTag);
   };
 
   useEffect(() => {
@@ -181,6 +183,19 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
                           <span className="font-monopoly text-xs font-bold uppercase text-[#0B291E]">
                             {m.authorName}
                           </span>
+                          {m.citizenTag && (
+                            <span
+                              className={`rounded px-1 py-0.5 font-mono text-[9px] font-bold ${
+                                myTag && m.citizenTag === myTag
+                                  ? 'bg-emerald-100 text-emerald-900'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                              title="Unique un-spoofable Citizen ID for this player"
+                            >
+                              {m.citizenTag}
+                              {myTag && m.citizenTag === myTag ? ' · You' : ''}
+                            </span>
+                          )}
                           {/* Clickable Presidential Receipt Badge! */}
                           <button
                             type="button"
@@ -310,15 +325,15 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
               className="border-t-2 border-[#1D2E25]/20 bg-white p-3"
             >
               {/* Show your own attached Presidential Record badge before you argue! */}
-              <div className="mb-2 flex items-center justify-between rounded-lg bg-[#F2F6F0] px-2.5 py-1 text-[10px] font-bold text-[#273B31]">
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-[#F2F6F0] px-2.5 py-1 text-[10px] font-bold text-[#273B31]">
                 {myRecord ? (
                   <span className="inline-flex items-center gap-1 text-emerald-900">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-                    Posting with your verified record: <strong>Grade {myRecord.grade}</strong> (Rice ₦{myRecord.ricePrice ? `${(myRecord.ricePrice / 1000).toFixed(0)}k` : '—'})
+                    Posting as <strong>{myTag || 'You'}</strong> · <strong>Grade {myRecord.grade}</strong> (Rice ₦{myRecord.ricePrice ? `${(myRecord.ricePrice / 1000).toFixed(0)}k` : '—'})
                   </span>
                 ) : (
                   <span className="text-amber-800">
-                    No completed term yet — finish 1 term to unlock your verified record badge!
+                    ID <strong>{myTag || '—'}</strong> · Finish 1 term to unlock your verified record badge!
                   </span>
                 )}
               </div>

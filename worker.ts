@@ -20,6 +20,11 @@ async function hashIp(ip: string): Promise<string> {
     .slice(0, 32);
 }
 
+function toCitizenTag(ipHash: string | null | undefined): string {
+  if (!ipHash) return '#0000';
+  return `#${ipHash.slice(-4).toUpperCase()}`;
+}
+
 function parseRangeTotal(res: Response): number {
   const range = res.headers.get('content-range');
   if (!range) return 0;
@@ -64,17 +69,42 @@ export default {
 
     if (url.pathname === '/api/leaderboard' && request.method === 'GET') {
       const lbRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/playbook_runs?select=player_name,final_grade,rice_price,fuel_price,mental_health&status=eq.completed&rice_price=not.is.null&order=rice_price.asc,mental_health.desc&limit=5`,
+        `${SUPABASE_URL}/rest/v1/playbook_runs?select=player_name,final_grade,rice_price,fuel_price,mental_health,ip_hash&status=eq.completed&rice_price=not.is.null&order=rice_price.asc,mental_health.desc&limit=50`,
         { headers: sbHeaders }
       );
-      const rows = (await lbRes.json().catch(() => [])) as {
+      const rawRows = (await lbRes.json().catch(() => [])) as {
         player_name: string;
         final_grade: string | null;
         rice_price: number | null;
         fuel_price: number | null;
         mental_health: number | null;
+        ip_hash: string | null;
       }[];
-      return Response.json({ leaders: rows }, { headers: { 'Cache-Control': 'no-store' } });
+      // Show each unique player (by ip_hash) only once with their BEST term!
+      const seen = new Set<string>();
+      const leaders: {
+        player_name: string;
+        citizen_tag: string;
+        final_grade: string | null;
+        rice_price: number | null;
+        fuel_price: number | null;
+        mental_health: number | null;
+      }[] = [];
+      for (const r of rawRows) {
+        const key = r.ip_hash || `${r.player_name}-${leaders.length}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        leaders.push({
+          player_name: r.player_name,
+          citizen_tag: toCitizenTag(r.ip_hash),
+          final_grade: r.final_grade,
+          rice_price: r.rice_price,
+          fuel_price: r.fuel_price,
+          mental_health: r.mental_health,
+        });
+        if (leaders.length >= 5) break;
+      }
+      return Response.json({ leaders }, { headers: { 'Cache-Control': 'no-store' } });
     }
 
     if (url.pathname === '/api/register' && request.method === 'POST') {
@@ -271,10 +301,12 @@ export default {
 
       return Response.json(
         {
+          myTag: toCitizenTag(ipHash),
           myRecord: recordMap.get(ipHash) ?? null,
           messages: msgs.map((m) => ({
             id: m.id,
             authorName: m.author_name,
+            citizenTag: toCitizenTag(m.ip_hash),
             message: m.message,
             stance: m.stance,
             createdAt: m.created_at,
@@ -344,6 +376,7 @@ export default {
             ? {
                 id: row.id,
                 authorName: row.author_name,
+                citizenTag: toCitizenTag(ipHash),
                 message: row.message,
                 stance: row.stance,
                 createdAt: row.created_at,

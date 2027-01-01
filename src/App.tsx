@@ -255,6 +255,13 @@ export default function App() {
     outfitColor: OUTFIT_COLORS[0].hex,
     backgroundId: 'reformer',
   });
+  const [playerCallsign, setPlayerCallsign] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('the_playbook_callsign') || '';
+    } catch {
+      return '';
+    }
+  });
   const [started, setStarted] = useState(false);
   const [termNumber, setTermNumber] = useState<1 | 2>(1);
   const [showReElection, setShowReElection] = useState(false);
@@ -343,8 +350,10 @@ export default function App() {
 
   const activePlayerName =
     builderMode === 'custom'
-      ? customConfig.name.trim() || 'Citizen President'
-      : selectedCandidate.name;
+      ? customConfig.name.trim() || playerCallsign.trim() || 'Citizen President'
+      : playerCallsign.trim()
+        ? `${playerCallsign.trim()} (${selectedCandidate.name.split(' ')[0]})`
+        : selectedCandidate.name;
 
   const renderPresidentAvatar = (className = 'h-full w-full') =>
     builderMode === 'custom' ? (
@@ -1175,12 +1184,31 @@ export default function App() {
             </div>
           )}
 
-          <button
-            onClick={startWithActiveCharacter}
-            className="font-monopoly mt-5 w-full cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] py-3.5 text-base font-bold tracking-[0.14em] text-[#F3D792] uppercase shadow-[0_5px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px]"
-          >
-            TAKE OATH AS {activePlayerName} →
-          </button>
+          {/* Optional Unique Player Nickname / Callsign so two Tunde Adeyemis never collide! */}
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              type="text"
+              maxLength={18}
+              value={playerCallsign}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPlayerCallsign(v);
+                try {
+                  window.localStorage.setItem('the_playbook_callsign', v);
+                } catch {
+                  // ignore storage errors
+                }
+              }}
+              placeholder="Your nickname / @handle (optional — keeps you unique!)"
+              className="flex-1 rounded-xl border-2 border-[#1D2E25]/30 bg-white px-3 py-3 text-xs font-bold text-[#111D18] focus:border-[#0B291E] focus:outline-none sm:max-w-xs"
+            />
+            <button
+              onClick={startWithActiveCharacter}
+              className="font-monopoly flex-1 cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] py-3.5 text-base font-bold tracking-[0.14em] text-[#F3D792] uppercase shadow-[0_5px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px]"
+            >
+              TAKE OATH AS {activePlayerName} →
+            </button>
+          </div>
 
           {/* LIVE NATIONAL LEADERBOARD (Top Presidents Today) */}
           {leaders.length > 0 && (
@@ -1191,11 +1219,18 @@ export default function App() {
               <div className="mt-1.5 space-y-1 text-[11px]">
                 {leaders.map((row, i) => (
                   <div
-                    key={`${row.player_name}-${i}`}
-                    className="flex items-center justify-between rounded-lg bg-[#F3F7F0] px-2.5 py-1 font-semibold"
+                    key={`${row.citizen_tag || row.player_name}-${i}`}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-[#F3F7F0] px-2.5 py-1 font-semibold"
                   >
-                    <span>
-                      #{i + 1} <strong>{row.player_name}</strong>
+                    <span className="flex items-center gap-1.5">
+                      <span>
+                        #{i + 1} <strong>{row.player_name}</strong>
+                      </span>
+                      {row.citizen_tag && (
+                        <span className="rounded bg-[#0B291E]/10 px-1 py-0.5 font-mono text-[9px] font-bold text-[#0B291E]">
+                          {row.citizen_tag}
+                        </span>
+                      )}
                     </span>
                     <span className="font-monopoly text-xs text-emerald-900">
                       Grade {row.final_grade || '—'} · 🍚 ₦{row.rice_price ? `${(row.rice_price / 1000).toFixed(0)}k` : '—'} · 🧠 {row.mental_health ?? '—'}%
