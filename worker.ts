@@ -69,7 +69,7 @@ export default {
 
     if (url.pathname === '/api/leaderboard' && request.method === 'GET') {
       const lbRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/playbook_runs?select=player_name,final_grade,rice_price,fuel_price,mental_health,ip_hash&status=eq.completed&rice_price=not.is.null&order=rice_price.asc,mental_health.desc&limit=50`,
+        `${SUPABASE_URL}/rest/v1/playbook_runs?select=player_name,final_grade,rice_price,fuel_price,mental_health,ip_hash,contact,created_at&status=eq.completed&rice_price=not.is.null&order=rice_price.asc,mental_health.desc,contact.asc.nullslast,created_at.desc&limit=100`,
         { headers: sbHeaders }
       );
       const rawRows = (await lbRes.json().catch(() => [])) as {
@@ -79,8 +79,17 @@ export default {
         fuel_price: number | null;
         mental_health: number | null;
         ip_hash: string | null;
+        contact: string | null;
       }[];
-      // Show each unique player (by ip_hash) only once with their BEST term!
+      // Show each unique player (by ip_hash) only once with their BEST term,
+      // and prefer their claimed display name (never exposing their private contact email/handle)!
+      const latestClaimedName = new Map<string, string>();
+      for (const r of rawRows) {
+        if (r.ip_hash && r.contact && r.player_name) {
+          latestClaimedName.set(r.ip_hash, r.player_name);
+        }
+      }
+
       const seen = new Set<string>();
       const leaders: {
         player_name: string;
@@ -95,7 +104,7 @@ export default {
         if (seen.has(key)) continue;
         seen.add(key);
         leaders.push({
-          player_name: r.player_name,
+          player_name: (r.ip_hash && latestClaimedName.get(r.ip_hash)) || r.player_name,
           citizen_tag: toCitizenTag(r.ip_hash),
           final_grade: r.final_grade,
           rice_price: r.rice_price,
