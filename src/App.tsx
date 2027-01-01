@@ -8,6 +8,8 @@ import {
   Download,
   Flame,
   Fuel,
+  Gavel,
+  Globe,
   GraduationCap,
   HeartPulse,
   Landmark,
@@ -24,8 +26,12 @@ import {
   Ship,
   ShoppingBag,
   Sparkles,
+  Swords,
+  TrainFront,
+  TrendingDown,
   Trophy,
   Vote,
+  Wheat,
   Zap,
   Waypoints,
 } from 'lucide-react';
@@ -50,6 +56,7 @@ import {
   formatTenureQuarter,
   getCurrentEra,
   getTileGridPos,
+  resolveDynamicSectorScenario,
 } from './data/boardData';
 import { AnnualBudgetModal } from './components/AnnualBudgetModal';
 import { BudgetPaddingModal } from './components/BudgetPaddingModal';
@@ -205,35 +212,44 @@ function renderTileIcon(id: number, className = 'h-3.5 w-3.5 sm:h-4 sm:w-4') {
     case 0: return <Crown className={className} />;
     case 1: return <Fuel className={className} />;
     case 2:
-    case 14: return <Flame className={className} />;
+    case 19:
+    case 30: return <Flame className={className} />;
     case 3: return <Zap className={className} />;
-    case 4: return <Ship className={className} />;
-    case 5: return <Waypoints className={className} />;
-    case 6: return <Scale className={className} />;
-    case 7: return <Landmark className={className} />;
-    case 8:
-    case 20: return <Radio className={className} />;
-    case 9: return <Receipt className={className} />;
-    case 10: return <Newspaper className={className} />;
-    case 11: return <ShoppingBag className={className} />;
-    case 12: return <Plane className={className} />;
-    case 13: return <Shield className={className} />;
-    case 15: return <Scale className={className} />;
-    case 16: return <Building2 className={className} />;
-    case 17: return <Landmark className={className} />;
-    case 18: return <Zap className={className} />;
-    case 19: return <GraduationCap className={className} />;
-    case 21: return <HeartPulse className={className} />;
-    case 22: return <Laptop className={className} />;
-    case 23: return <Vote className={className} />;
+    case 4: return <Flame className={className} />;
+    case 5: return <Ship className={className} />;
+    case 6: return <Waypoints className={className} />;
+    case 7: return <TrainFront className={className} />;
+    case 8: return <Scale className={className} />;
+    case 9: return <Landmark className={className} />;
+    case 10: return <TrendingDown className={className} />;
+    case 11:
+    case 27: return <Radio className={className} />;
+    case 12: return <Receipt className={className} />;
+    case 13: return <Globe className={className} />;
+    case 14: return <Newspaper className={className} />;
+    case 15: return <ShoppingBag className={className} />;
+    case 16: return <Plane className={className} />;
+    case 17: return <Shield className={className} />;
+    case 18: return <Swords className={className} />;
+    case 20: return <Scale className={className} />;
+    case 21: return <Gavel className={className} />;
+    case 22: return <Building2 className={className} />;
+    case 23: return <Landmark className={className} />;
+    case 24: return <Zap className={className} />;
+    case 25: return <GraduationCap className={className} />;
+    case 26: return <Wheat className={className} />;
+    case 28: return <HeartPulse className={className} />;
+    case 29: return <Laptop className={className} />;
+    case 31: return <Vote className={className} />;
     default: return <Landmark className={className} />;
   }
 }
 
 const DEED_VALUE: Record<number, string> = {
-  1: '₦14T', 3: '₦16T', 4: '₦10T', 5: '₦15T', 7: '₦12T', 9: '₦8T',
-  10: '₦6T', 11: '₦14T', 13: '₦15T', 15: '₦10T', 16: '₦12T', 17: '₦14T',
-  19: '₦14T', 21: '₦15T', 22: '₦10T', 23: '₦18T',
+  1: '₦14T', 3: '₦16T', 4: '₦12T', 5: '₦10T', 6: '₦15T', 7: '₦13T',
+  9: '₦12T', 10: '₦10T', 12: '₦8T', 13: '₦9T', 14: '₦6T', 15: '₦14T',
+  17: '₦15T', 18: '₦13T', 20: '₦10T', 21: '₦8T', 22: '₦12T', 23: '₦14T',
+  25: '₦14T', 26: '₦12T', 28: '₦15T', 29: '₦10T', 31: '₦18T',
 };
 
 /** Deterministic shuffle of the 3 choices per turn so the "good" option is never always on top! */
@@ -270,7 +286,8 @@ export default function App() {
   const [electionResult, setElectionResult] = useState<string>('TERM 1 COMPLETE');
   const [turn, setTurn] = useState(1);
   const [tokenPos, setTokenPos] = useState(0);
-  const [godfatherPos, setGodfatherPos] = useState(12);
+  const [godfatherPos, setGodfatherPos] = useState(16);
+  const [inspectedTile, setInspectedTile] = useState<BoardTile | null>(null);
   const [rolling, setRolling] = useState(false);
   const [diceTumbling, setDiceTumbling] = useState(false);
   const [rollNonce, setRollNonce] = useState(0);
@@ -389,7 +406,8 @@ export default function App() {
     setShowReElection(false);
     setElectionResult('TERM 1 COMPLETE');
     setTokenPos(0);
-    setGodfatherPos(12);
+    setGodfatherPos(16);
+    setInspectedTile(null);
     setRolling(false);
     setDiceTumbling(false);
     setRollNonce(0);
@@ -590,7 +608,7 @@ export default function App() {
       setMentalHealth((m) => clamp(m - 10));
       setHope((h) => clamp(h - 8));
       setPowerMw((mw) => Math.max(1200, mw - 1100));
-      setTokenPos(6);
+      setTokenPos(8);
       setHeadline('NATIONAL GRID COLLAPSE! 18-hour blackout triggers emergency Senate hearing.');
       setCitizenVoice('Your Mom: "No light since yesterday. Freezer food is spoiling and fuel for gen just finished."');
       setSpecialNotice({
@@ -1510,22 +1528,25 @@ export default function App() {
           </div>
         </header>
 
-        {/* LUXURY TABLETOP BOARD */}
-        <div className="monopoly-board-surface grid aspect-square w-full grid-cols-7 grid-rows-7 gap-[2px] rounded-xl p-1.5 sm:gap-[3px] sm:p-2.5">
+        {/* LUXURY 9×9 TABLETOP BOARD (32 Tiles — Full Presidential Cabinet & Live Scenarios) */}
+        <div className="monopoly-board-surface grid aspect-square w-full grid-cols-9 grid-rows-9 gap-[1.5px] rounded-xl p-1 sm:gap-[3px] sm:p-2">
           {BOARD_TILES.map((tile) => {
             const { row, col } = getTileGridPos(tile.id);
             const isPresidentHere = tokenPos === tile.id;
             const isGodfatherHere = godfatherPos === tile.id;
             const status = sectorStatus[tile.id] ?? 'unclaimed';
             const revision = sectorHistory[tile.id]?.revision ?? 0;
-            const isCorner = tile.id % 6 === 0;
+            const isCorner = tile.id % 8 === 0;
             const deedPrice = DEED_VALUE[tile.id];
 
             return (
-              <div
+              <button
+                type="button"
                 key={tile.id}
+                onClick={() => setInspectedTile(tile)}
+                title={`Tap to inspect ${tile.name}`}
                 style={{ gridRow: row, gridColumn: col }}
-                className={`monopoly-tile-paper relative flex flex-col justify-between overflow-hidden rounded-[4px] border-[1.5px] transition-all ${
+                className={`monopoly-tile-paper relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[3px] border-[1px] text-left transition-all hover:z-10 hover:brightness-95 sm:rounded-[4px] sm:border-[1.5px] ${
                   isPresidentHere
                     ? 'z-20 border-[#B8924A] ring-2 ring-[#F59E0B] shadow-lg'
                     : isCorner
@@ -1536,15 +1557,15 @@ export default function App() {
                 {tile.type === 'sector' ? (
                   <div
                     style={{ backgroundColor: tile.colorHex }}
-                    className="flex h-3 w-full shrink-0 items-center justify-center gap-0.5 border-b border-[#1C2C24] px-0.5 sm:h-4"
+                    className="flex h-2.5 w-full shrink-0 items-center justify-center gap-0.5 border-b border-[#1C2C24] px-0.5 sm:h-3.5"
                   >
-                    {status === 'reformed' && <span className="h-2 w-2 rounded-[2px] border border-black/50 bg-emerald-300 sm:h-2.5 sm:w-2.5" />}
-                    {status === 'patched' && <span className="h-2 w-2 rounded-[2px] border border-black/50 bg-amber-300 sm:h-2.5 sm:w-2.5" />}
+                    {status === 'reformed' && <span className="h-1.5 w-1.5 rounded-[2px] border border-black/50 bg-emerald-300 sm:h-2 sm:w-2" />}
+                    {status === 'patched' && <span className="h-1.5 w-1.5 rounded-[2px] border border-black/50 bg-amber-300 sm:h-2 sm:w-2" />}
                     {(status === 'exploited' || status === 'godfather') && (
-                      <span className="h-2 w-2 rounded-[2px] border border-black/60 bg-rose-500 sm:h-2.5 sm:w-2.5" />
+                      <span className="h-1.5 w-1.5 rounded-[2px] border border-black/60 bg-rose-500 sm:h-2 sm:w-2" />
                     )}
                     {revision >= 2 && (
-                      <span className="rounded bg-black/55 px-0.5 text-[6px] font-black leading-none text-[#F5DE9E] sm:text-[7px]">
+                      <span className="hidden rounded bg-black/55 px-0.5 text-[6px] font-black leading-none text-[#F5DE9E] sm:inline">
                         v{revision}
                       </span>
                     )}
@@ -1553,23 +1574,26 @@ export default function App() {
                   <div style={{ backgroundColor: tile.colorHex }} className="h-1.5 w-full shrink-0 opacity-85" />
                 )}
 
-                <div className="flex flex-1 flex-col items-center justify-center px-0.5 text-center text-[#13201A]">
-                  <div className="opacity-80">{renderTileIcon(tile.id, 'h-3 w-3 sm:h-4 sm:w-4')}</div>
-                  <span className="font-monopoly mt-0.5 line-clamp-2 text-[7px] font-bold leading-[1.05] uppercase sm:text-[9.5px]">
+                <div className="flex flex-1 flex-col items-center justify-center px-[1px] text-center text-[#13201A]">
+                  <div className="opacity-85">{renderTileIcon(tile.id, 'h-2.5 w-2.5 sm:h-3.5 sm:w-3.5')}</div>
+                  <span className="font-monopoly mt-0.5 line-clamp-1 text-[6px] font-bold leading-none uppercase sm:hidden">
+                    {tile.tinyName ?? tile.shortName}
+                  </span>
+                  <span className="font-monopoly mt-0.5 hidden line-clamp-2 text-[8.5px] font-bold leading-[1.05] uppercase sm:block">
                     {tile.shortName}
                   </span>
                 </div>
 
                 {deedPrice ? (
-                  <div className="border-t border-black/10 bg-black/[0.03] py-[1px] text-center text-[6.5px] font-extrabold text-[#33463D] sm:text-[8px]">
+                  <div className="hidden border-t border-black/10 bg-black/[0.03] py-[1px] text-center text-[7px] font-extrabold text-[#33463D] sm:block">
                     {deedPrice}
                   </div>
                 ) : isCorner ? (
-                  <div className="bg-[#12261E] py-[1px] text-center text-[6px] font-bold tracking-wider text-[#F3D792] uppercase sm:text-[7.5px]">
-                    {tile.id === 0 ? '+₦20T' : tile.id === 6 ? 'SENATE' : tile.id === 12 ? 'SUMMIT' : 'CRISIS'}
+                  <div className="bg-[#12261E] py-[1px] text-center text-[5px] font-bold tracking-wider text-[#F3D792] uppercase sm:text-[6.5px]">
+                    {tile.id === 0 ? '+₦20T' : tile.id === 8 ? 'SENATE' : tile.id === 16 ? 'SUMMIT' : 'CRISIS'}
                   </div>
                 ) : (
-                  <div className="py-[1px] text-center text-[6px] font-bold text-[#4B5E54] uppercase sm:text-[7.5px]">
+                  <div className="hidden py-[1px] text-center text-[6.5px] font-bold text-[#4B5E54] uppercase sm:block">
                     EVENT
                   </div>
                 )}
@@ -1577,26 +1601,26 @@ export default function App() {
                 {(isPresidentHere || isGodfatherHere) && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-0.5 bg-amber-300/15">
                     {isPresidentHere && (
-                      <div className="animate-token-hop h-6 w-6 overflow-hidden rounded-full border-2 border-[#16231C] shadow-[0_3px_6px_rgba(0,0,0,0.5)] ring-2 ring-[#F5DE9E] sm:h-9 sm:w-9">
+                      <div className="animate-token-hop h-5 w-5 overflow-hidden rounded-full border-[1.5px] border-[#16231C] shadow-[0_3px_6px_rgba(0,0,0,0.5)] ring-1 ring-[#F5DE9E] sm:h-8 sm:w-8 sm:border-2 sm:ring-2">
                         {renderPresidentAvatar()}
                       </div>
                     )}
                     {isGodfatherHere && (
                       <div
                         title="The Cabal Godfather"
-                        className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-[#991B1B] to-[#450A0A] text-white shadow sm:h-7 sm:w-7"
+                        className="flex h-4 w-4 items-center justify-center rounded-full border border-white bg-gradient-to-br from-[#991B1B] to-[#450A0A] text-white shadow sm:h-6 sm:w-6 sm:border-2"
                       >
-                        <Briefcase className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                        <Briefcase className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                       </div>
                     )}
                   </div>
                 )}
-              </div>
+              </button>
             );
           })}
 
           {/* CENTER WAR ROOM */}
-          <div className="relative col-start-2 col-end-7 row-start-2 row-end-7 flex flex-col justify-between gap-1.5 overflow-hidden rounded-lg border-2 border-[#23362C] bg-[#E8F1E4]/95 p-2 sm:gap-2 sm:p-3.5">
+          <div className="relative col-start-2 col-end-9 row-start-2 row-end-9 flex flex-col justify-between gap-1.5 overflow-hidden rounded-lg border-2 border-[#23362C] bg-[#E8F1E4]/95 p-2 sm:gap-2.5 sm:p-4">
             <div className="flex items-center justify-between gap-2 border-b border-[#1E3329]/15 pb-1">
               <span className="rounded bg-[#0B291E] px-1.5 py-0.5 font-monopoly text-[9px] font-bold tracking-wider text-[#F3D792] uppercase sm:text-[10px]">
                 {currentEra.label}
@@ -1708,15 +1732,109 @@ export default function App() {
         </div>
       </div>
 
-      {/* SECTOR DECISION MODAL (Day-1 Dilemma OR Dynamic Follow-Up Amendment!) */}
+      {/* TAP-TO-INSPECT MINISTRY POPOVER */}
+      {inspectedTile && !activeTile && !activeDeckCard && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+          onClick={() => setInspectedTile(null)}
+        >
+          <div
+            className="w-full max-w-xs overflow-hidden rounded-2xl border-2 border-[#B8924A] bg-[#FAFBF7] text-[#13201A] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{ backgroundColor: inspectedTile.colorHex }}
+              className="px-4 py-2.5 text-center text-white"
+            >
+              <div className="font-monopoly text-[9px] font-bold tracking-[0.2em] uppercase opacity-90">
+                {inspectedTile.sectorGroup ?? inspectedTile.type.toUpperCase()}
+              </div>
+              <div className="font-monopoly mt-0.5 text-lg font-bold tracking-wide uppercase">
+                {inspectedTile.name}
+              </div>
+            </div>
+            <div className="space-y-2 p-4 text-xs">
+              {inspectedTile.type === 'sector' ? (
+                <>
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-stone-100 px-3 py-1.5">
+                    <span className="font-semibold text-stone-600">Status</span>
+                    <span className="font-monopoly font-bold uppercase text-[#111D18]">
+                      {(sectorStatus[inspectedTile.id] ?? 'unclaimed')}
+                      {sectorHistory[inspectedTile.id]?.revision
+                        ? ` · v${sectorHistory[inspectedTile.id].revision}`
+                        : ''}
+                    </span>
+                  </div>
+                  {sectorHistory[inspectedTile.id] ? (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+                      <div className="font-monopoly text-[9px] font-bold uppercase text-amber-800">
+                        Last Ruling (Turn {sectorHistory[inspectedTile.id].turn})
+                      </div>
+                      <div className="mt-0.5 font-semibold">
+                        “{sectorHistory[inspectedTile.id].choiceLabel}”
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="leading-snug text-stone-600">
+                      {inspectedTile.dilemma}
+                    </p>
+                  )}
+                  <p className="text-[10px] font-medium text-emerald-800">
+                    Land here on a roll to sign or amend policy under live economic pressure.
+                  </p>
+                </>
+              ) : (
+                <p className="leading-snug text-stone-700">
+                  {inspectedTile.type === 'go'
+                    ? 'Passing or landing clears Federal Allocation (+₦18T–₦20T) into the Treasury.'
+                    : inspectedTile.type === 'tribunal'
+                      ? 'Senate Hearing summons — lawmakers grill your cabinet (-₦6T, -8% Senate Backing).'
+                      : inspectedTile.type === 'summit'
+                        ? 'Global Summit Trip abroad while local inflation bites (-6% Hope, +₦35/$ FX).'
+                        : inspectedTile.type === 'grid-collapse'
+                          ? 'National Grid Collapse drops Power -1,100 MW and sends you straight to the Senate.'
+                          : 'Draws a fresh card from the expanded, no-repeat event deck.'}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => setInspectedTile(null)}
+                className="font-monopoly mt-2 w-full cursor-pointer rounded-lg bg-[#0B291E] py-2 text-xs font-bold tracking-widest text-[#F5DE9E] uppercase hover:bg-[#143B2C]"
+              >
+                Close Desk
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SECTOR DECISION MODAL (Day-1 / Live Crisis Scenario OR Dynamic Follow-Up Amendment!) */}
       {activeTile && activeTile.choices && (() => {
         const priorRecord = sectorHistory[activeTile.id];
         const followUp = priorRecord ? buildSectorFollowUp(activeTile, priorRecord) : null;
+        const dynamicScenario = !followUp
+          ? resolveDynamicSectorScenario(activeTile, {
+              treasury,
+              fuelPrice,
+              ricePrice,
+              dollarRate,
+              powerMw,
+              security,
+              cabalGrip,
+              mentalHealth,
+            })
+          : null;
         const modalBadge = followUp
           ? `${followUp.badge} · ${activeTile.sectorGroup}`
-          : `PRESIDENTIAL DECISION · ${activeTile.sectorGroup}`;
-        const modalDilemma = followUp ? followUp.dilemma : activeTile.dilemma;
-        const modalChoices = followUp ? followUp.choices : activeTile.choices;
+          : dynamicScenario?.contextTag
+            ? `${dynamicScenario.contextTag} · ${activeTile.sectorGroup}`
+            : `PRESIDENTIAL DECISION · ${activeTile.sectorGroup}`;
+        const modalDilemma = followUp
+          ? followUp.dilemma
+          : (dynamicScenario?.dilemma ?? activeTile.dilemma);
+        const modalChoices = followUp
+          ? followUp.choices
+          : (dynamicScenario?.choices ?? activeTile.choices);
         const shuffleSeed = turn + activeTile.id + (priorRecord?.revision ?? 0) * 7;
 
         return (
@@ -1741,6 +1859,12 @@ export default function App() {
                       Your Last Decision (Turn {priorRecord.turn} · v{priorRecord.revision})
                     </div>
                     <div className="mt-0.5 font-bold">“{priorRecord.choiceLabel}”</div>
+                  </div>
+                )}
+
+                {dynamicScenario?.contextTag && (
+                  <div className="mb-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-900">
+                    Triggered by live Nigeria conditions — {dynamicScenario.contextTag}
                   </div>
                 )}
 

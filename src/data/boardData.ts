@@ -256,13 +256,13 @@ export interface ColorSetDef {
 }
 
 export const COLOR_SETS: ColorSetDef[] = [
-  { name: 'Power & Oil', colorHex: '#92400E', tileIds: [1, 3] },
-  { name: 'Trade & Roads', colorHex: '#0284C7', tileIds: [4, 5] },
-  { name: 'Finance & FX', colorHex: '#DB2777', tileIds: [7, 9] },
-  { name: 'Media & Street', colorHex: '#EA580C', tileIds: [10, 11] },
-  { name: 'Security & Law', colorHex: '#DC2626', tileIds: [13, 15] },
-  { name: 'States & Cabals', colorHex: '#CA8A04', tileIds: [16, 17] },
-  { name: 'People & Future', colorHex: '#16A34A', tileIds: [19, 21, 22] },
+  { name: 'Power & Oil', colorHex: '#92400E', tileIds: [1, 3, 4] },
+  { name: 'Trade & Transit', colorHex: '#0284C7', tileIds: [5, 6, 7] },
+  { name: 'Finance, FX & Debt', colorHex: '#DB2777', tileIds: [9, 10, 12, 13] },
+  { name: 'Media & Street', colorHex: '#EA580C', tileIds: [14, 15] },
+  { name: 'Defence & Law', colorHex: '#DC2626', tileIds: [17, 18, 20, 21] },
+  { name: 'States & Cabals', colorHex: '#CA8A04', tileIds: [22, 23] },
+  { name: 'People, Food & Future', colorHex: '#16A34A', tileIds: [25, 26, 28, 29] },
 ];
 
 export interface PresidentialCandidate {
@@ -358,6 +358,7 @@ export interface BoardTile {
   id: number;
   name: string;
   shortName: string;
+  tinyName?: string; // Ultra-crisp 1-word label for 390px phones
   emoji: string;
   deedTag?: string;
   type: TileType;
@@ -365,6 +366,17 @@ export interface BoardTile {
   sectorGroup?: string;
   dilemma?: string;
   choices?: [TileChoice, TileChoice, TileChoice];
+}
+
+export interface LiveMacroSnapshot {
+  treasury: number;
+  fuelPrice: number;
+  ricePrice: number;
+  dollarRate: number;
+  powerMw: number;
+  security: number;
+  cabalGrip: number;
+  mentalHealth: number;
 }
 
 export interface DeckCard {
@@ -376,21 +388,22 @@ export interface DeckCard {
 }
 
 /**
- * 24-Tile Nigerian Presidential Monopoly Board (7x7 perimeter ring):
+ * 32-Tile Nigerian Presidential Monopoly Board (9x9 perimeter ring):
  * 0 = Bottom-Right (GO / INAUGURATION)
- * 1..5 = Bottom Row (Right -> Left)
- * 6 = Bottom-Left (SENATE TRIBUNAL / JAIL)
- * 7..11 = Left Column (Bottom -> Top)
- * 12 = Top-Left (LONDON MEDICAL / SUMMIT — FREE PARKING)
- * 13..17 = Top Row (Left -> Right)
- * 18 = Top-Right (NATIONAL GRID COLLAPSE — GO TO TRIBUNAL)
- * 19..23 = Right Column (Top -> Bottom)
+ * 1..7 = Bottom Row (Right -> Left)
+ * 8 = Bottom-Left (SENATE TRIBUNAL)
+ * 9..15 = Left Column (Bottom -> Top)
+ * 16 = Top-Left (GLOBAL SUMMIT)
+ * 17..23 = Top Row (Left -> Right)
+ * 24 = Top-Right (NATIONAL GRID COLLAPSE -> GO TO TRIBUNAL)
+ * 25..31 = Right Column (Top -> Bottom)
  */
 export const BOARD_TILES: BoardTile[] = [
   {
     id: 0,
     name: 'INAUGURATION (GO)',
     shortName: 'ASO ROCK GO',
+    tinyName: 'GO',
     emoji: '🦅',
     type: 'go',
     colorHex: '#10B981',
@@ -399,6 +412,7 @@ export const BOARD_TILES: BoardTile[] = [
     id: 1,
     name: 'NNPC & Fuel Subsidy',
     shortName: 'NNPC OIL',
+    tinyName: 'OIL',
     emoji: '⛽',
     type: 'sector',
     colorHex: '#92400E',
@@ -432,6 +446,7 @@ export const BOARD_TILES: BoardTile[] = [
     id: 2,
     name: 'THE PLAYBOOK',
     shortName: 'PLAYBOOK',
+    tinyName: 'DECK',
     emoji: '🃏',
     type: 'playbook',
     colorHex: '#6366F1',
@@ -440,6 +455,7 @@ export const BOARD_TILES: BoardTile[] = [
     id: 3,
     name: 'National Grid (NEPA)',
     shortName: 'NEPA GRID',
+    tinyName: 'GRID',
     emoji: '⚡',
     type: 'sector',
     colorHex: '#92400E',
@@ -471,12 +487,47 @@ export const BOARD_TILES: BoardTile[] = [
   },
   {
     id: 4,
+    name: 'Gas Pipelines & DisCos',
+    shortName: 'GAS / DISCO',
+    tinyName: 'GAS',
+    emoji: '🛢️',
+    type: 'sector',
+    colorHex: '#92400E',
+    sectorGroup: 'Power & Oil',
+    dilemma: 'Power plants owe gas producers ₦3 Trillion while pipeline vandalism starves turbines of supply.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Clear Audited Gas Debt + Drone Pipeline Watch',
+        desc: 'Pay verified gas invoices directly and monitor lines digitally to stabilize turbines.',
+        costLabel: '-₦12T · +11 Power',
+        effect: { treasury: -12, hope: +9, mentalHealth: +10, cabalGrip: -10, headline: '🛢️ Gas supply climbs — turbine output rises across 8 states!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Force Partial Debt Swap With Promissory Notes',
+        desc: 'Keeps gas flowing for 6 months while pushing the bigger bill to next year.',
+        costLabel: '-₦6T · Buys Time',
+        effect: { treasury: -6, hope: +1, mentalHealth: -2, cabalGrip: +3, headline: '📄 Gas suppliers accept temporary notes — tension simmers.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Outsource Pipeline Guarding to Political Warlords',
+        desc: 'Hands multi-billion security contracts to loyal strongmen with zero audits.',
+        costLabel: '-₦8T · +15 Cabal',
+        effect: { treasury: -8, hope: -7, mentalHealth: -8, cabalGrip: +15, headline: '💸 Secret pipeline contract sparks outrage while vandalism flickers on.' },
+      },
+    ],
+  },
+  {
+    id: 5,
     name: 'Apapa & Lagos Ports',
     shortName: 'APAPA PORT',
+    tinyName: 'PORT',
     emoji: '🚢',
     type: 'sector',
     colorHex: '#0284C7',
-    sectorGroup: 'Trade & Roads',
+    sectorGroup: 'Trade & Transit',
     dilemma: 'Containers are stuck for 45 days. Customs syndicates and port middlemen split billions daily.',
     choices: [
       {
@@ -503,13 +554,14 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 5,
+    id: 6,
     name: 'Mile 2 & Expressways',
     shortName: 'EXPRESSWAY',
+    tinyName: 'ROAD',
     emoji: '🛣️',
     type: 'sector',
     colorHex: '#0284C7',
-    sectorGroup: 'Trade & Roads',
+    sectorGroup: 'Trade & Transit',
     dilemma: 'Commuters lose 4 hours daily to potholes and agbero tolling. Contractors demand 200% variation fees.',
     choices: [
       {
@@ -536,21 +588,57 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 6,
+    id: 7,
+    name: 'Rail & Aviation',
+    shortName: 'RAIL & AIR',
+    tinyName: 'RAIL',
+    emoji: '🚆',
+    type: 'sector',
+    colorHex: '#0284C7',
+    sectorGroup: 'Trade & Transit',
+    dilemma: 'Domestic flights cost half a monthly salary, cargo trains sit idle, and foreign airlines demand trapped ticket dollars.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Open Rail Cargo + Publish Airline FX Repayments',
+        desc: 'Cut food-haulage costs via rail and restore international flight competition.',
+        costLabel: '-₦13T · +11 Hope',
+        effect: { treasury: -13, hope: +11, mentalHealth: +10, cabalGrip: -8, headline: '🚆 Freight trains link farms to ports; ticket prices cool slightly!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Launch Flashy VIP Airport Terminal Wing',
+        desc: 'Great ribbon-cutting photos while ordinary travelers queue in heat.',
+        costLabel: '-₦8T · +1 Hope',
+        effect: { treasury: -8, hope: +1, mentalHealth: -3, cabalGrip: +5, headline: '✈️ New VIP lounge opens; delays on economy routes remain brutal.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Float a Mystery "National Carrier" Deal',
+        desc: 'Burn billions repainting leased planes for crony photo ops.',
+        costLabel: '-₦11T · +12 Cabal',
+        effect: { treasury: -11, hope: -10, mentalHealth: -11, cabalGrip: +12, headline: '🛩️ Viral video exposes repainted plane — citizens erupt in jokes!' },
+      },
+    ],
+  },
+  {
+    id: 8,
     name: 'SENATE TRIBUNAL',
     shortName: 'TRIBUNAL',
+    tinyName: 'SENATE',
     emoji: '⚖️',
     type: 'tribunal',
     colorHex: '#EF4444',
   },
   {
-    id: 7,
+    id: 9,
     name: 'CBN & Naira Vault',
     shortName: 'CBN VAULT',
+    tinyName: 'CBN',
     emoji: '🏦',
     type: 'sector',
     colorHex: '#DB2777',
-    sectorGroup: 'Finance & FX',
+    sectorGroup: 'Finance, FX & Debt',
     dilemma: 'The Naira is swinging wildly. Politicians are demanding cheap preferential dollars from the CBN window.',
     choices: [
       {
@@ -577,21 +665,57 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 8,
+    id: 10,
+    name: 'Debt & IMF Desk',
+    shortName: 'DEBT / IMF',
+    tinyName: 'DEBT',
+    emoji: '📉',
+    type: 'sector',
+    colorHex: '#DB2777',
+    sectorGroup: 'Finance, FX & Debt',
+    dilemma: 'Debt servicing now swallows over 70% of federal revenue. A $2.5B Eurobond coupon falls due this quarter.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Renegotiate Terms + Cap New Foreign Borrowing',
+        desc: 'Freeze prestige loans, publish every debt contract, cut waste to pay real obligations.',
+        costLabel: '-₦10T · +10 Trust',
+        effect: { treasury: -10, hope: +9, mentalHealth: +8, cabalGrip: -10, headline: '📉 Transparent debt calendar boosts ratings & trims waste!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Issue New High-Interest Eurobond to Roll Over Old Debt',
+        desc: 'Avoids default today — kicks an even bigger interest bill to the next term.',
+        costLabel: '+₦12T · Heavy Interest',
+        effect: { treasury: +12, hope: -3, mentalHealth: -4, cabalGrip: +6, headline: '💳 Bond oversubscribed, though interest eats even more of future budgets.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Accept Harsh IMF Austerity + Quietly Fund VIP Perks',
+        desc: 'Tell citizens to tighten belts while your cabinet keeps tax-free allowances.',
+        costLabel: '+₦15T · -15 Mental',
+        effect: { treasury: +15, hope: -14, mentalHealth: -15, cabalGrip: +12, headline: '😡 Citizens mock "tighten belts" speech as foreign loan cash lands.' },
+      },
+    ],
+  },
+  {
+    id: 11,
     name: 'BREAKING NEWS!',
     shortName: 'BREAKING',
+    tinyName: 'NEWS',
     emoji: '📡',
     type: 'news',
     colorHex: '#F59E0B',
   },
   {
-    id: 9,
+    id: 12,
     name: 'FIRS & Tax House',
     shortName: 'FIRS TAX',
+    tinyName: 'TAX',
     emoji: '🧾',
     type: 'sector',
     colorHex: '#DB2777',
-    sectorGroup: 'Finance & FX',
+    sectorGroup: 'Finance, FX & Debt',
     dilemma: 'Treasury needs revenue. Billionaire monopolies evade taxes while small shops face 12 overlapping levies.',
     choices: [
       {
@@ -618,9 +742,44 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 10,
+    id: 13,
+    name: 'Foreign Policy & FX Reserves',
+    shortName: 'FOREIGN FX',
+    tinyName: 'FX',
+    emoji: '🌍',
+    type: 'sector',
+    colorHex: '#DB2777',
+    sectorGroup: 'Finance, FX & Debt',
+    dilemma: 'OPEC wants to cut Nigeria’s crude quota while foreign partners offer infrastructure loans tied to strict trade terms.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Boost Export Manufacturing & Renegotiate Trade Terms',
+        desc: 'Diversify beyond raw crude so FX reserves grow from real value-added exports.',
+        costLabel: '-₦9T · +10 Hope',
+        effect: { treasury: -9, hope: +10, mentalHealth: +9, cabalGrip: -8, headline: '🌍 Non-oil exports climb; global trade partners respect firmer terms!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Take Tied Bilateral Loan for Quick FX Buffer',
+        desc: 'Stabilizes dollar supply immediately, locks future oil barrels as collateral.',
+        costLabel: '+₦11T · -3 Hope',
+        effect: { treasury: +11, hope: -2, mentalHealth: -3, cabalGrip: +5, headline: '🤝 Emergency FX swap eases pressure — critics question long-term collateral.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Impose Sudden Import Bans Without Local Capacity',
+        desc: 'Protects headlines on TV while spare parts and raw materials vanish.',
+        costLabel: '+₦5T · -12 Mental',
+        effect: { treasury: +5, hope: -11, mentalHealth: -12, cabalGrip: +10, headline: '📦 Empty shelves hit factories after abrupt border import ban.' },
+      },
+    ],
+  },
+  {
+    id: 14,
     name: 'X / Media Trend Desk',
     shortName: 'MEDIA DESK',
+    tinyName: 'MEDIA',
     emoji: '📱',
     type: 'sector',
     colorHex: '#EA580C',
@@ -651,9 +810,10 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 11,
+    id: 15,
     name: 'Lagos & Kano Markets',
     shortName: 'MARKETS',
+    tinyName: 'FOOD',
     emoji: '🛒',
     type: 'sector',
     colorHex: '#EA580C',
@@ -684,21 +844,23 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 12,
+    id: 16,
     name: 'GLOBAL SUMMIT',
     shortName: 'SUMMIT TRIP',
+    tinyName: 'TRIP',
     emoji: '✈️',
     type: 'summit',
     colorHex: '#38BDF8',
   },
   {
-    id: 13,
+    id: 17,
     name: 'Police & Street Security',
     shortName: 'POLICE HQ',
+    tinyName: 'COPS',
     emoji: '🚨',
     type: 'sector',
     colorHex: '#DC2626',
-    sectorGroup: 'Security & Law',
+    sectorGroup: 'Defence & Law',
     dilemma: 'Citizens fear both kidnappers and extortion checkpoints. Officers earn ₦65k/month and sleep in decaying barracks.',
     choices: [
       {
@@ -725,21 +887,57 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 14,
+    id: 18,
+    name: 'Defence & Military Budget',
+    shortName: 'DEFENCE',
+    tinyName: 'ARMY',
+    emoji: '🪖',
+    type: 'sector',
+    colorHex: '#DC2626',
+    sectorGroup: 'Defence & Law',
+    dilemma: 'Service chiefs request ₦9T for urgent arms procurement & troop welfare while auditors flag secret off-book contracts.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Direct Troop Pay + Local Drone Manufacturing',
+        desc: 'Audit arms middlemen, pay soldiers directly, invest in locally built tech surveillance.',
+        costLabel: '-₦13T · +14 Safety',
+        effect: { treasury: -13, hope: +12, mentalHealth: +12, cabalGrip: -12, headline: '🪖 Troop morale jumps & transparent local drones cut ambush losses!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Approve Half the Request Without Opening Old Ledgers',
+        desc: 'Keeps commanders cooperative without exposing prior classified spending.',
+        costLabel: '-₦7T · Slight Calm',
+        effect: { treasury: -7, hope: +1, mentalHealth: -2, cabalGrip: +5, headline: '🫡 Defence budget passes quietly; equipment gaps linger on borders.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Sign Secret Classified Arms Deal Via Middlemen',
+        desc: 'Fast political backing from security elites, zero public audit or accountability.',
+        costLabel: '-₦12T · +16 Cabal',
+        effect: { treasury: -12, hope: -10, mentalHealth: -11, cabalGrip: +16, headline: '🤐 Classified procurement sparks rumors of ghost jets and kickbacks.' },
+      },
+    ],
+  },
+  {
+    id: 19,
     name: 'THE PLAYBOOK',
     shortName: 'PLAYBOOK',
+    tinyName: 'DECK',
     emoji: '🃏',
     type: 'playbook',
     colorHex: '#6366F1',
   },
   {
-    id: 15,
+    id: 20,
     name: 'EFCC & Anti-Graft',
     shortName: 'EFCC DESK',
+    tinyName: 'EFCC',
     emoji: '🔍',
     type: 'sector',
     colorHex: '#DC2626',
-    sectorGroup: 'Security & Law',
+    sectorGroup: 'Defence & Law',
     dilemma: 'A leaked audit catches your own campaign financier diverting ₦80 Billion from a healthcare fund.',
     choices: [
       {
@@ -766,9 +964,44 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 16,
+    id: 21,
+    name: 'INEC & Judiciary',
+    shortName: 'INEC / LAW',
+    tinyName: 'LAW',
+    emoji: '⚖️',
+    type: 'sector',
+    colorHex: '#DC2626',
+    sectorGroup: 'Defence & Law',
+    dilemma: 'Court backlogs stretch 5 years, investors distrust contracts, and lawmakers want to block mandatory live result uploads.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Digitize Courts + Protect Financial Autonomy',
+        desc: 'Stop judges begging governors for funds and lock in transparent digital rulings.',
+        costLabel: '-₦8T · +12 Hope',
+        effect: { treasury: -8, hope: +12, mentalHealth: +11, cabalGrip: -13, headline: '⚖️ Independent courts & e-filing boost investor and citizen trust!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Add 20 Judges Without Fixing Procedure',
+        desc: 'Modest speedup in Abuja while state cases stay buried in paper files.',
+        costLabel: '-₦4T · +2 Hope',
+        effect: { treasury: -4, hope: +2, mentalHealth: -1, cabalGrip: +3, headline: '📁 New courts commissioned; commercial backlogs barely budge.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Appoint Loyalists to Key Election Tribunals',
+        desc: 'Protects your party’s court edges at the cost of public democracy trust.',
+        costLabel: '+₦2T · -16 Mental',
+        effect: { treasury: +2, hope: -15, mentalHealth: -16, cabalGrip: +16, headline: '😤 Controversial court verdicts trigger street cynicism and protests.' },
+      },
+    ],
+  },
+  {
+    id: 22,
     name: 'Governors’ Forum',
     shortName: 'GOVERNORS',
+    tinyName: 'GOVS',
     emoji: '🏛️',
     type: 'sector',
     colorHex: '#CA8A04',
@@ -799,9 +1032,10 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 17,
+    id: 23,
     name: 'National Assembly',
     shortName: 'NASS',
+    tinyName: 'NASS',
     emoji: '📜',
     type: 'sector',
     colorHex: '#CA8A04',
@@ -832,21 +1066,23 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 18,
+    id: 24,
     name: 'GRID COLLAPSE!',
     shortName: 'BLACKOUT!',
+    tinyName: 'DARK',
     emoji: '💥',
     type: 'grid-collapse',
     colorHex: '#F97316',
   },
   {
-    id: 19,
+    id: 25,
     name: 'ASUU & Universities',
     shortName: 'ASUU / UNI',
+    tinyName: 'UNI',
     emoji: '🎓',
     type: 'sector',
     colorHex: '#16A34A',
-    sectorGroup: 'People & Future',
+    sectorGroup: 'People, Food & Future',
     dilemma: 'Public universities have been shut for 4 months. Students are losing years and slipping into depression.',
     choices: [
       {
@@ -873,21 +1109,57 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 20,
+    id: 26,
+    name: 'Agro Belt & Grain Reserves',
+    shortName: 'AGRO BELT',
+    tinyName: 'AGRO',
+    emoji: '🌾',
+    type: 'sector',
+    colorHex: '#16A34A',
+    sectorGroup: 'People, Food & Future',
+    dilemma: 'Post-harvest losses wipe out 40% of crops while farmers pay protection levies just to plant maize and rice.',
+    choices: [
+      {
+        kind: 'reform',
+        label: 'Solar Grain Silos + Rural Farm Rangers',
+        desc: 'Protect harvest corridors and give cooperatives cheap local storage to slash food inflation.',
+        costLabel: '-₦12T · +14 Food',
+        effect: { treasury: -12, hope: +13, mentalHealth: +13, cabalGrip: -7, headline: '🌾 Harvest losses tumble as rural storage and farm patrols launch!' },
+      },
+      {
+        kind: 'palliative',
+        label: 'Distribute Subsidized Fertilizer Bags',
+        desc: 'Looks popular at planting rallies, though middlemen divert a big slice.',
+        costLabel: '-₦7T · +3 Hope',
+        effect: { treasury: -7, hope: +3, mentalHealth: -1, cabalGrip: +4, headline: '🚜 Fertilizer photos hit news; real farm yields rise only modestly.' },
+      },
+      {
+        kind: 'playbook',
+        label: 'Cancel Farm Support & Favor Cheap Imports',
+        desc: 'Fast headline drop in prices now, wipes out local farmers for years.',
+        costLabel: '+₦4T · -11 Hope',
+        effect: { treasury: +4, hope: -9, mentalHealth: -10, cabalGrip: +10, headline: '📉 Local rice mills shutter as foreign grain floods city ports.' },
+      },
+    ],
+  },
+  {
+    id: 27,
     name: 'BREAKING NEWS!',
     shortName: 'BREAKING',
+    tinyName: 'NEWS',
     emoji: '📡',
     type: 'news',
     colorHex: '#F59E0B',
   },
   {
-    id: 21,
+    id: 28,
     name: 'General Hospitals',
     shortName: 'HOSPITALS',
+    tinyName: 'HOSP',
     emoji: '🏥',
     type: 'sector',
     colorHex: '#16A34A',
-    sectorGroup: 'People & Future',
+    sectorGroup: 'People, Food & Future',
     dilemma: '60% of young doctors are leaving for the UK & Canada. Mental health clinics barely exist in most states.',
     choices: [
       {
@@ -914,13 +1186,14 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 22,
+    id: 29,
     name: 'Tech & Youth Economy',
     shortName: 'YOUTH TECH',
+    tinyName: 'TECH',
     emoji: '💻',
     type: 'sector',
     colorHex: '#16A34A',
-    sectorGroup: 'People & Future',
+    sectorGroup: 'People, Food & Future',
     dilemma: 'Young builders earn dollars remotely but face laptop harassment, erratic power, and sudden fintech freezes.',
     choices: [
       {
@@ -947,9 +1220,19 @@ export const BOARD_TILES: BoardTile[] = [
     ],
   },
   {
-    id: 23,
+    id: 30,
+    name: 'THE PLAYBOOK',
+    shortName: 'PLAYBOOK',
+    tinyName: 'DECK',
+    emoji: '🃏',
+    type: 'playbook',
+    colorHex: '#6366F1',
+  },
+  {
+    id: 31,
     name: 'ELECTION WAR CHEST',
     shortName: 'BALLOT EVE',
+    tinyName: 'VOTE',
     emoji: '🗳️',
     type: 'sector',
     colorHex: '#7C3AED',
@@ -1410,10 +1693,154 @@ export function buildSectorFollowUp(
   };
 }
 
-/** Maps board tile index (0..23) to its (row, col) in a 7x7 Monopoly grid (1-indexed CSS Grid) */
+/**
+ * Picks a state-driven real-life crisis based on Nigeria's live economy & security metrics
+ * so landing on Defence, FX, Debt, Oil, or Food reacts to what is actually happening in the country!
+ */
+export function resolveDynamicSectorScenario(
+  tile: BoardTile,
+  macro: LiveMacroSnapshot
+): { contextTag: string | null; dilemma: string; choices: [TileChoice, TileChoice, TileChoice] } {
+  const fallback = {
+    contextTag: null,
+    dilemma: tile.dilemma ?? '',
+    choices: tile.choices!,
+  };
+
+  // DEFENCE (id 18) reacts to low Safety vs. low Treasury
+  if (tile.id === 18) {
+    if (macro.security < 58) {
+      return {
+        contextTag: `LIVE ALERT · SAFETY ${macro.security}%`,
+        dilemma: `With national safety down to ${macro.security}%, frontline troops report an ambush near a vital farm-to-city highway and demand delayed hazard pay & modern night-vision drones.`,
+        choices: [
+          {
+            kind: 'reform',
+            label: 'Pay Frontline Arrears Directly + Buy Surveillance Drones',
+            desc: 'Bypass middlemen so every soldier gets paid and borders get real-time intel.',
+            costLabel: '-₦11T · +14 Safety',
+            effect: { treasury: -11, hope: +13, mentalHealth: +13, cabalGrip: -9, headline: '🪖 Direct troop pay clears & highway patrols push bandits back!' },
+          },
+          {
+            kind: 'palliative',
+            label: 'Emergency Joint Checkpoint Surge Only',
+            desc: 'Visible patrol trucks in major cities, though rural flashpoints stay vulnerable.',
+            costLabel: '-₦6T · +3 Safety',
+            effect: { treasury: -6, hope: +1, mentalHealth: -2, cabalGrip: +4, headline: '🚧 Urban checkpoints ease jitters briefly; highways remain tense.' },
+          },
+          {
+            kind: 'playbook',
+            label: 'Award Unaudited ₦10T Emergency Arms Contract',
+            desc: 'Fast cash released under "national security" stamp with zero parliamentary review.',
+            costLabel: '-₦10T · +15 Cabal',
+            effect: { treasury: -10, hope: -9, mentalHealth: -11, cabalGrip: +15, headline: '💸 Secret arms deal triggers whistleblowers while soldiers still wait!' },
+          },
+        ],
+      };
+    }
+    return fallback;
+  }
+
+  // FOREIGN FX (id 13) reacts to Dollar > ₦1,620
+  if (tile.id === 13 && macro.dollarRate >= 1620) {
+    return {
+      contextTag: `FX SQUEEZE · ₦${macro.dollarRate.toLocaleString()}/$`,
+      dilemma: `With the dollar at ₦${macro.dollarRate.toLocaleString()}, foreign airlines threaten to suspend Lagos & Abuja routes unless $850M in trapped ticket funds is cleared this week.`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Publish Transparent FX Backlog Clearing Schedule',
+          desc: 'Pay verified airlines in installments to protect flight links and investor confidence.',
+          costLabel: '-₦9T · FX Cools',
+          effect: { treasury: -9, hope: +9, mentalHealth: +8, cabalGrip: -8, headline: '✈️ Airlines keep routes open after transparent FX clearing schedule!' },
+        },
+        {
+          kind: 'palliative',
+          label: 'Tap Reserves to Settle Biggest Carriers First',
+          desc: 'Halts flight exits right now while smaller manufacturers wait longer.',
+          costLabel: '-₦12T · Thin Reserves',
+          effect: { treasury: -12, hope: +3, mentalHealth: +1, cabalGrip: +3, headline: '💵 Major airlines pacified — manufacturers groan over scarce FX.' },
+        },
+        {
+          kind: 'playbook',
+          label: 'Threaten Reciprocal Landing Bans on State TV',
+          desc: 'Tough patriotic speech — drives airfares higher as carriers cut seats anyway.',
+          costLabel: '+₦2T · -13 Peace',
+          effect: { treasury: +2, hope: -11, mentalHealth: -13, cabalGrip: +9, headline: '🛫 Return ticket prices double as diplomatic spat scares airlines off!' },
+        },
+      ],
+    };
+  }
+
+  // DEBT / IMF (id 10) reacts to low Treasury
+  if (tile.id === 10 && macro.treasury <= 55) {
+    return {
+      contextTag: `CASH CRUNCH · ₦${macro.treasury}T LEFT`,
+      dilemma: `Federal reserves are squeezed to ₦${macro.treasury}T right as an emergency Eurobond coupon arrives. Lenders offer rescue funds — only if you slash subsidies & waste.`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Cut Cabinet Convoy & Agency Waste to Meet Coupon',
+          desc: 'Protect Nigeria’s credit rating using real domestic discipline instead of new debt.',
+          costLabel: '-₦5T · High Trust',
+          effect: { treasury: -5, hope: +11, mentalHealth: +10, cabalGrip: -11, headline: '📉 Markets applaud rare Aso Rock belt-tightening — default avoided!' },
+        },
+        {
+          kind: 'palliative',
+          label: 'Take Short-Term Bridge Loan at 11% Interest',
+          desc: 'Clears this month’s coupon smoothly while adding heavy interest next year.',
+          costLabel: '+₦10T · High Cost',
+          effect: { treasury: +10, hope: -2, mentalHealth: -3, cabalGrip: +5, headline: '🏦 Bridge loan buys breathing room; debt clock ticks faster.' },
+        },
+        {
+          kind: 'playbook',
+          label: 'Print Emergency Liquidity & Delay Health Releases',
+          desc: 'Keep the lights on in Abuja offices while clinics and schools take the silent hit.',
+          costLabel: '+₦14T · Inflation Jump',
+          effect: { treasury: +14, hope: -12, mentalHealth: -13, cabalGrip: +10, headline: '📉 Silent hospital cuts spark anger as inflation heats up!' },
+        },
+      ],
+    };
+  }
+
+  // AGRO BELT (id 26) or MARKETS (id 15) react to high Rice price (>= ₦102k)
+  if ((tile.id === 26 || tile.id === 15) && macro.ricePrice >= 102000) {
+    return {
+      contextTag: `FOOD ALERT · ₦${(macro.ricePrice / 1000).toFixed(0)}k RICE`,
+      dilemma: `Rice just crossed ₦${(macro.ricePrice / 1000).toFixed(0)},000 per bag! Traders blame hoarding, diesel transport costs, and armed attacks driving farmers off their land.`,
+      choices: [
+        {
+          kind: 'reform',
+          label: 'Open Strategic Grain Reserves + Secure Farm Roads',
+          desc: 'Flood markets transparently through verified cooperatives and escort food trucks.',
+          costLabel: '-₦11T · Rice Drops',
+          effect: { treasury: -11, hope: +13, mentalHealth: +14, cabalGrip: -7, headline: '🍚 Strategic grain releases cool market panic across 20 states!' },
+        },
+        {
+          kind: 'palliative',
+          label: 'Set Price Controls & Raid Local Markets',
+          desc: 'Looks decisive on TV, causes stalls to lock up and sell secretly at higher prices.',
+          costLabel: '-₦4T · Shortages',
+          effect: { treasury: -4, hope: -5, mentalHealth: -7, cabalGrip: +5, headline: '🛒 Market raids trigger empty stalls; underground prices stay stubborn.' },
+        },
+        {
+          kind: 'playbook',
+          label: 'Hand Duty-Free Import Quota to 3 Friendly Magnates',
+          desc: 'Quick PR drop in city rice prices while squeezing local Nigerian farmers out.',
+          costLabel: '+₦6T · +12 Cabal',
+          effect: { treasury: +6, hope: -8, mentalHealth: -9, cabalGrip: +12, headline: '🌾 Local farmers protest as crony importers corner the food trade.' },
+        },
+      ],
+    };
+  }
+
+  return fallback;
+}
+
+/** Maps board tile index (0..31) to its (row, col) in a 9x9 Monopoly grid (1-indexed CSS Grid) */
 export function getTileGridPos(index: number): { row: number; col: number } {
-  if (index <= 6) return { row: 7, col: 7 - index }; // Bottom: right -> left
-  if (index <= 12) return { row: 7 - (index - 6), col: 1 }; // Left: bottom -> top
-  if (index <= 18) return { row: 1, col: 1 + (index - 12) }; // Top: left -> right
-  return { row: 1 + (index - 18), col: 7 }; // Right: top -> bottom
+  if (index <= 8) return { row: 9, col: 9 - index }; // Bottom: right -> left
+  if (index <= 16) return { row: 9 - (index - 8), col: 1 }; // Left: bottom -> top
+  if (index <= 24) return { row: 1, col: 1 + (index - 16) }; // Top: left -> right
+  return { row: 1 + (index - 24), col: 9 }; // Right: top -> bottom
 }
