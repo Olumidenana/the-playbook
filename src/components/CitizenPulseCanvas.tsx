@@ -183,9 +183,11 @@ export function CitizenPulseCanvas({
   const anxiousPct = Math.max(0, 100 - hopefulPct - burnedPct - angryPct);
 
   return (
-    <div className="relative flex w-full flex-col overflow-hidden rounded-lg border-2 border-[#B8924A]/60 bg-[#05130E] shadow-inner sm:flex-1 sm:rounded-xl">
-      <canvas ref={canvasRef} className="block h-[96px] w-full sm:h-full sm:min-h-[145px]" />
-      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 border-t border-[#B8924A]/30 bg-[#071B14] px-2 py-1 text-[8px] font-bold tracking-wide sm:px-2.5 sm:text-[10px]">
+    <div className="relative flex min-h-0 w-full flex-col overflow-hidden rounded-lg border-2 border-[#B8924A]/60 bg-[#05130E] shadow-inner sm:flex-1 sm:rounded-xl">
+      <div className="relative min-h-[96px] w-full flex-1">
+        <canvas ref={canvasRef} className="block h-[96px] w-full sm:h-full" />
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5 border-t border-[#B8924A]/30 bg-[#071B14] px-2 py-1 text-[8px] font-bold tracking-wide sm:px-2.5 sm:text-[10px]">
         <span className="text-emerald-400">● {hopefulPct}%</span>
         <span className="text-amber-400">● {anxiousPct}%</span>
         <span className="text-rose-400">● {angryPct}%</span>

@@ -1577,19 +1577,33 @@ export default function App() {
                   <div style={{ backgroundColor: tile.colorHex }} className="h-1.5 w-full shrink-0 opacity-85" />
                 )}
 
-                <div
-                  className={`flex flex-1 flex-col items-center px-[1px] text-center text-[#13201A] ${
-                    hasToken ? 'justify-end pb-[1px] sm:pb-0.5' : 'justify-center'
-                  }`}
-                >
-                  {!hasToken && (
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-[1px] py-[1px] text-center text-[#13201A]">
+                  {hasToken ? (
+                    <div className="flex items-center justify-center gap-0.5">
+                      {isPresidentHere && (
+                        <div className="animate-token-hop h-[15px] w-[15px] shrink-0 overflow-hidden rounded-full border border-[#16231C] shadow ring-1 ring-[#F5DE9E] sm:h-[22px] sm:w-[22px] sm:border-[1.5px]">
+                          {renderPresidentAvatar()}
+                        </div>
+                      )}
+                      {isGodfatherHere && (
+                        <div
+                          title="The Cabal Godfather"
+                          className="flex h-[13px] w-[13px] shrink-0 items-center justify-center rounded-full border border-white bg-gradient-to-br from-[#991B1B] to-[#450A0A] text-white shadow sm:h-[18px] sm:w-[18px]"
+                        >
+                          <Briefcase className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
                     <div className="opacity-85">{renderTileIcon(tile.id, 'h-2.5 w-2.5 sm:h-3.5 sm:w-3.5')}</div>
                   )}
-                  <span className="font-monopoly mt-0.5 line-clamp-1 text-[6px] font-bold leading-none uppercase sm:hidden">
-                    {tile.tinyName ?? tile.shortName}
-                  </span>
-                  <span className="font-monopoly mt-0.5 hidden line-clamp-2 text-[7.5px] font-bold leading-[1.02] uppercase sm:block">
-                    {tile.shortName}
+                  <span className="font-monopoly mt-[1px] line-clamp-1 text-[5.5px] font-bold leading-none uppercase sm:text-[6.5px]">
+                    {hasToken ? (tile.tinyName ?? tile.shortName) : (
+                      <>
+                        <span className="sm:hidden">{tile.tinyName ?? tile.shortName}</span>
+                        <span className="hidden sm:inline">{tile.shortName}</span>
+                      </>
+                    )}
                   </span>
                 </div>
 
@@ -1604,24 +1618,6 @@ export default function App() {
                 ) : (
                   <div className="hidden py-[1px] text-center text-[6px] font-bold text-[#4B5E54] uppercase sm:block">
                     EVENT
-                  </div>
-                )}
-
-                {hasToken && (
-                  <div className="pointer-events-none absolute inset-x-0 top-[7px] flex items-center justify-center gap-0.5 sm:top-[13px]">
-                    {isPresidentHere && (
-                      <div className="animate-token-hop h-[18px] w-[18px] overflow-hidden rounded-full border-[1.5px] border-[#16231C] shadow-[0_2px_5px_rgba(0,0,0,0.45)] ring-1 ring-[#F5DE9E] sm:h-7 sm:w-7 sm:border-2 sm:ring-2">
-                        {renderPresidentAvatar()}
-                      </div>
-                    )}
-                    {isGodfatherHere && (
-                      <div
-                        title="The Cabal Godfather"
-                        className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-white bg-gradient-to-br from-[#991B1B] to-[#450A0A] text-white shadow sm:h-5 sm:w-5 sm:border-[1.5px]"
-                      >
-                        <Briefcase className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
-                      </div>
-                    )}
                   </div>
                 )}
               </button>
