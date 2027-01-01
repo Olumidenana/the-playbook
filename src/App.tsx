@@ -759,13 +759,23 @@ export default function App() {
   // Log completed term once when gameOverReason appears!
   useEffect(() => {
     if (!gameOverReason) return;
+    const { overallPct } = computeIdealNigeriaProgress(idealTargets, {
+      fuel: fuelPrice,
+      rice: ricePrice,
+      powerMw,
+      security,
+    });
     void logPlayerCompletion({
       playerName: activePlayerName,
       candidateMode: builderMode,
       finalGrade,
       fuelPrice,
       ricePrice,
+      powerMw,
+      securityPct: security,
       mentalHealth,
+      idealPct: overallPct,
+      archetype: getArchetype().title,
     }).then(() => {
       void fetchPlaybookStats().then(setLiveStats);
       void fetchLeaderboard().then(setLeaders);
@@ -1867,13 +1877,23 @@ export default function App() {
                     e.preventDefault();
                     if (!claimContact.trim()) return;
                     setClaimSaved(true);
+                    const { overallPct } = computeIdealNigeriaProgress(idealTargets, {
+                      fuel: fuelPrice,
+                      rice: ricePrice,
+                      powerMw,
+                      security,
+                    });
                     void logPlayerCompletion({
                       playerName: claimName.trim() || activePlayerName,
                       candidateMode: builderMode,
                       finalGrade,
                       fuelPrice,
                       ricePrice,
+                      powerMw,
+                      securityPct: security,
                       mentalHealth,
+                      idealPct: overallPct,
+                      archetype: archetype.title,
                       contact: claimContact.trim(),
                     }).then(() => fetchLeaderboard().then(setLeaders));
                   }}

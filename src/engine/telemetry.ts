@@ -76,6 +76,18 @@ export async function sendActiveHeartbeat() {
   }
 }
 
+export interface PlayerRecordSummary {
+  grade: string | null;
+  fuelPrice: number | null;
+  ricePrice: number | null;
+  powerMw: number | null;
+  securityPct: number | null;
+  mentalHealth: number | null;
+  idealPct: number | null;
+  archetype: string | null;
+  totalTerms: number;
+}
+
 /** Logs when a player completes a term (or claims a Leaderboard spot with optional Email/@X handle) */
 export async function logPlayerCompletion(payload: {
   playerName: string;
@@ -83,7 +95,11 @@ export async function logPlayerCompletion(payload: {
   finalGrade: string;
   fuelPrice: number;
   ricePrice: number;
+  powerMw: number;
+  securityPct: number;
   mentalHealth: number;
+  idealPct: number;
+  archetype: string;
   contact?: string;
 }) {
   try {
@@ -109,20 +125,32 @@ export interface TownhallMessage {
   agreeCount: number;
   disagreeCount: number;
   myVote: 'agree' | 'disagree' | null;
+  record: PlayerRecordSummary | null;
 }
 
-export async function fetchTownhallMessages(): Promise<TownhallMessage[]> {
+export interface TownhallFeedResponse {
+  messages: TownhallMessage[];
+  myRecord: PlayerRecordSummary | null;
+}
+
+export async function fetchTownhallMessages(): Promise<TownhallFeedResponse> {
   try {
-    if (!isWorkerOrigin()) return [];
+    if (!isWorkerOrigin()) return { messages: [], myRecord: null };
     const res = await fetch('/api/chat', { cache: 'no-store' });
     if (res.ok) {
-      const data = (await res.json()) as { messages?: TownhallMessage[] };
-      return data.messages ?? [];
+      const data = (await res.json()) as {
+        messages?: TownhallMessage[];
+        myRecord?: PlayerRecordSummary | null;
+      };
+      return {
+        messages: data.messages ?? [],
+        myRecord: data.myRecord ?? null,
+      };
     }
   } catch {
     // Ignore transient network errors
   }
-  return [];
+  return { messages: [], myRecord: null };
 }
 
 export async function postTownhallMessage(

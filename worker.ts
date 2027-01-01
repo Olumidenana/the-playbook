@@ -138,7 +138,11 @@ export default {
         finalGrade?: string;
         fuelPrice?: number;
         ricePrice?: number;
+        powerMw?: number;
+        securityPct?: number;
         mentalHealth?: number;
+        idealPct?: number;
+        archetype?: string;
         contact?: string;
       };
       const ipHash = await hashIp(clientIp);
@@ -152,7 +156,11 @@ export default {
           final_grade: body.finalGrade || null,
           fuel_price: body.fuelPrice ?? null,
           rice_price: body.ricePrice ?? null,
+          power_mw: body.powerMw ?? null,
+          security_pct: body.securityPct ?? null,
           mental_health: body.mentalHealth ?? null,
+          ideal_pct: body.idealPct ?? null,
+          archetype: body.archetype ? String(body.archetype).slice(0, 60) : null,
           contact: body.contact ? String(body.contact).trim().slice(0, 80) : null,
           ip_hash: ipHash,
           last_seen: new Date().toISOString(),
@@ -161,11 +169,11 @@ export default {
       return Response.json({ ok: true });
     }
 
-    // LIVE TOWNHALL CHAT: GET messages + aggregated Agree/Disagree counts (never exposes ip_hash!)
+    // LIVE TOWNHALL CHAT: GET messages + Agree/Disagree counts + each speaker's REAL Presidential Record!
     if (url.pathname === '/api/chat' && request.method === 'GET') {
       const ipHash = await hashIp(clientIp);
       const msgRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/playbook_chat?select=id,author_name,message,stance,created_at&order=created_at.desc&limit=40`,
+        `${SUPABASE_URL}/rest/v1/playbook_chat?select=id,author_name,message,stance,ip_hash,created_at&order=created_at.desc&limit=40`,
         { headers: sbHeaders }
       );
       const msgs = (await msgRes.json().catch(() => [])) as {
@@ -173,19 +181,50 @@ export default {
         author_name: string;
         message: string;
         stance: 'general' | 'reform' | 'reality' | 'humor';
+        ip_hash: string | null;
         created_at: string;
       }[];
 
       const ids = msgs.map((m) => m.id);
+      const authorHashes = Array.from(
+        new Set(msgs.map((m) => m.ip_hash).filter((h): h is string => Boolean(h)))
+      );
+      if (!authorHashes.includes(ipHash)) authorHashes.push(ipHash);
+
       const agreeMap = new Map<number, number>();
       const disagreeMap = new Map<number, number>();
       const myVoteMap = new Map<number, 'agree' | 'disagree'>();
+      const recordMap = new Map<
+        string,
+        {
+          grade: string | null;
+          fuelPrice: number | null;
+          ricePrice: number | null;
+          powerMw: number | null;
+          securityPct: number | null;
+          mentalHealth: number | null;
+          idealPct: number | null;
+          archetype: string | null;
+          totalTerms: number;
+        }
+      >();
 
-      if (ids.length > 0) {
-        const voteRes = await fetch(
-          `${SUPABASE_URL}/rest/v1/playbook_chat_votes?select=message_id,ip_hash,vote&message_id=in.(${ids.join(',')})`,
-          { headers: sbHeaders }
-        );
+      const [voteRes, runsRes] = await Promise.all([
+        ids.length > 0
+          ? fetch(
+              `${SUPABASE_URL}/rest/v1/playbook_chat_votes?select=message_id,ip_hash,vote&message_id=in.(${ids.join(',')})`,
+              { headers: sbHeaders }
+            )
+          : Promise.resolve(null),
+        authorHashes.length > 0
+          ? fetch(
+              `${SUPABASE_URL}/rest/v1/playbook_runs?select=ip_hash,final_grade,fuel_price,rice_price,power_mw,security_pct,mental_health,ideal_pct,archetype,created_at&status=eq.completed&ip_hash=in.(${authorHashes.join(',')})&order=created_at.desc&limit=200`,
+              { headers: sbHeaders }
+            )
+          : Promise.resolve(null),
+      ]);
+
+      if (voteRes) {
         const votes = (await voteRes.json().catch(() => [])) as {
           message_id: number;
           ip_hash: string;
@@ -198,8 +237,41 @@ export default {
         }
       }
 
+      if (runsRes) {
+        const runs = (await runsRes.json().catch(() => [])) as {
+          ip_hash: string;
+          final_grade: string | null;
+          fuel_price: number | null;
+          rice_price: number | null;
+          power_mw: number | null;
+          security_pct: number | null;
+          mental_health: number | null;
+          ideal_pct: number | null;
+          archetype: string | null;
+        }[];
+        for (const r of runs) {
+          const existing = recordMap.get(r.ip_hash);
+          if (!existing) {
+            recordMap.set(r.ip_hash, {
+              grade: r.final_grade,
+              fuelPrice: r.fuel_price,
+              ricePrice: r.rice_price,
+              powerMw: r.power_mw,
+              securityPct: r.security_pct,
+              mentalHealth: r.mental_health,
+              idealPct: r.ideal_pct,
+              archetype: r.archetype,
+              totalTerms: 1,
+            });
+          } else {
+            existing.totalTerms += 1;
+          }
+        }
+      }
+
       return Response.json(
         {
+          myRecord: recordMap.get(ipHash) ?? null,
           messages: msgs.map((m) => ({
             id: m.id,
             authorName: m.author_name,
@@ -209,6 +281,7 @@ export default {
             agreeCount: agreeMap.get(m.id) ?? 0,
             disagreeCount: disagreeMap.get(m.id) ?? 0,
             myVote: myVoteMap.get(m.id) ?? null,
+            record: m.ip_hash ? recordMap.get(m.ip_hash) ?? null : null,
           })),
         },
         { headers: { 'Cache-Control': 'no-store' } }

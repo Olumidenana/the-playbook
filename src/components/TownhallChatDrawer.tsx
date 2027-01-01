@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { MessageSquare, Send, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { Award, MessageSquare, Send, ShieldCheck, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import {
+  PlayerRecordSummary,
   TownhallMessage,
   TownhallStance,
   fetchTownhallMessages,
@@ -27,9 +28,18 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(diffSec / 86400)}d ago`;
 }
 
+function gradeBadgeColor(grade: string | null): string {
+  if (!grade) return 'bg-slate-200 text-slate-700';
+  if (grade === 'S' || grade === 'A') return 'bg-emerald-700 text-[#F3D792]';
+  if (grade.startsWith('B') || grade.startsWith('C')) return 'bg-amber-600 text-white';
+  return 'bg-rose-700 text-white';
+}
+
 export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<TownhallMessage[]>([]);
+  const [myRecord, setMyRecord] = useState<PlayerRecordSummary | null>(null);
+  const [expandedProfileId, setExpandedProfileId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [authorName, setAuthorName] = useState(defaultAuthorName || 'Citizen');
   const [draft, setDraft] = useState('');
@@ -43,20 +53,22 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
     }
   }, [defaultAuthorName]);
 
-  // Fetch on mount for subtle count badge, then poll every 7s ONLY when drawer is open (saves mobile data!)
+  const loadFeed = async () => {
+    const feed = await fetchTownhallMessages();
+    setMessages(feed.messages);
+    setMyRecord(feed.myRecord);
+  };
+
   useEffect(() => {
-    void fetchTownhallMessages().then(setMessages);
+    void loadFeed();
   }, []);
 
   useEffect(() => {
     if (!open) return;
     setLoading(messages.length === 0);
-    void fetchTownhallMessages().then((list) => {
-      setMessages(list);
-      setLoading(false);
-    });
+    void loadFeed().then(() => setLoading(false));
     const timer = window.setInterval(() => {
-      void fetchTownhallMessages().then(setMessages);
+      void loadFeed();
     }, 7000);
     return () => window.clearInterval(timer);
   }, [open]);
@@ -78,9 +90,9 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
     }
     setDraft('');
     if (res.message) {
-      setMessages((prev) => [res.message!, ...prev.slice(0, 39)]);
+      setMessages((prev) => [{ ...res.message!, record: myRecord }, ...prev.slice(0, 39)]);
     } else {
-      void fetchTownhallMessages().then(setMessages);
+      void loadFeed();
     }
   };
 
@@ -105,7 +117,6 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
 
   return (
     <>
-      {/* Floating Live Townhall Chat Trigger */}
       {!open && (
         <button
           onClick={() => setOpen(true)}
@@ -123,19 +134,18 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
         </button>
       )}
 
-      {/* Slide-Up / Side Live Townhall Drawer */}
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-end bg-black/50 backdrop-blur-[2px] sm:items-stretch">
-          <div className="flex h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border-t-[3px] border-[#B8924A] bg-[#FAFBF7] text-[#13201A] shadow-2xl sm:h-full sm:max-w-md sm:rounded-none sm:border-l-[3px] sm:border-t-0">
+          <div className="flex h-[84vh] w-full flex-col overflow-hidden rounded-t-2xl border-t-[3px] border-[#B8924A] bg-[#FAFBF7] text-[#13201A] shadow-2xl sm:h-full sm:max-w-md sm:rounded-none sm:border-l-[3px] sm:border-t-0">
             {/* Header */}
             <div className="flex items-center justify-between border-b-2 border-[#1D2E25] bg-[#0B291E] px-4 py-3 text-white">
               <div>
                 <div className="font-monopoly flex items-center gap-1.5 text-sm font-bold tracking-wider text-[#F3D792] uppercase">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                  Live Townhall Chat
+                  Live Townhall · Show Your Record
                 </div>
                 <p className="text-[10px] text-emerald-200">
-                  Share your views on Nigeria &amp; vote Agree / Disagree live
+                  Tap any citizen’s badge to see what they actually did for Nigeria!
                 </p>
               </div>
               <button
@@ -155,21 +165,42 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
                 </div>
               ) : messages.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[#1D2E25]/30 bg-white/80 p-5 text-center text-xs text-[#4B5E54]">
-                  No messages yet. Be the first citizen to drop your take on fuel, power, safety, or how you’d fix Nigeria!
+                  No messages yet. Be the first citizen to drop your take — and back it up with your Presidential Record!
                 </div>
               ) : (
                 messages.map((m) => {
                   const meta = getStanceMeta(m.stance);
+                  const isExpanded = expandedProfileId === m.id;
                   return (
                     <div
                       key={m.id}
                       className="rounded-xl border border-[#1D2E25]/20 bg-white p-3 shadow-sm"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-monopoly text-xs font-bold uppercase text-[#0B291E]">
                             {m.authorName}
                           </span>
+                          {/* Clickable Presidential Receipt Badge! */}
+                          <button
+                            type="button"
+                            onClick={() => setExpandedProfileId(isExpanded ? null : m.id)}
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-monopoly text-[9px] font-bold uppercase transition hover:brightness-95 ${
+                              m.record
+                                ? gradeBadgeColor(m.record.grade)
+                                : 'border border-amber-400 bg-amber-50 text-amber-900'
+                            }`}
+                            title="Tap to inspect this player's Presidential track record"
+                          >
+                            {m.record ? (
+                              <>
+                                <Award className="h-2.5 w-2.5" />
+                                Grade {m.record.grade || '—'} · View Record
+                              </>
+                            ) : (
+                              <>No Term Yet</>
+                            )}
+                          </button>
                           <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${meta.badgeClass}`}>
                             {meta.label}
                           </span>
@@ -178,6 +209,67 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
                           {formatRelativeTime(m.createdAt)}
                         </span>
                       </div>
+
+                      {/* Expandable Presidential Track Record Receipt Card */}
+                      {isExpanded && (
+                        <div className="mt-2 rounded-lg border border-[#B8924A]/50 bg-[#0B291E] p-2.5 text-[10px] text-white">
+                          {m.record ? (
+                            <>
+                              <div className="flex items-center justify-between">
+                                <span className="font-monopoly inline-flex items-center gap-1 font-bold tracking-wider text-[#F3D792] uppercase">
+                                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                                  {m.record.archetype || 'VERIFIED PRESIDENT'}
+                                </span>
+                                <span className="text-[9px] text-emerald-300">
+                                  {m.record.totalTerms} {m.record.totalTerms === 1 ? 'Term' : 'Terms'} Served
+                                </span>
+                              </div>
+                              <div className="mt-2 grid grid-cols-3 gap-1.5 text-center">
+                                <div className="rounded bg-black/35 py-1">
+                                  <div className="text-[8px] text-slate-400">FUEL/L</div>
+                                  <div className="font-monopoly text-[11px] font-bold text-amber-300">
+                                    ₦{m.record.fuelPrice ?? '—'}
+                                  </div>
+                                </div>
+                                <div className="rounded bg-black/35 py-1">
+                                  <div className="text-[8px] text-slate-400">RICE</div>
+                                  <div className="font-monopoly text-[11px] font-bold text-amber-300">
+                                    {m.record.ricePrice ? `₦${(m.record.ricePrice / 1000).toFixed(0)}k` : '—'}
+                                  </div>
+                                </div>
+                                <div className="rounded bg-black/35 py-1">
+                                  <div className="text-[8px] text-slate-400">POWER</div>
+                                  <div className="font-monopoly text-[11px] font-bold text-sky-300">
+                                    {m.record.powerMw ? `${(m.record.powerMw / 1000).toFixed(1)}kMW` : '—'}
+                                  </div>
+                                </div>
+                                <div className="rounded bg-black/35 py-1">
+                                  <div className="text-[8px] text-slate-400">SAFETY ↑</div>
+                                  <div className="font-monopoly text-[11px] font-bold text-emerald-300">
+                                    {m.record.securityPct != null ? `${m.record.securityPct}%` : '—'}
+                                  </div>
+                                </div>
+                                <div className="rounded bg-black/35 py-1">
+                                  <div className="text-[8px] text-slate-400">PEACE</div>
+                                  <div className="font-monopoly text-[11px] font-bold text-emerald-300">
+                                    {m.record.mentalHealth != null ? `${m.record.mentalHealth}%` : '—'}
+                                  </div>
+                                </div>
+                                <div className="rounded bg-black/35 py-1">
+                                  <div className="text-[8px] text-slate-400">GOAL HIT</div>
+                                  <div className="font-monopoly text-[11px] font-bold text-[#F3D792]">
+                                    {m.record.idealPct != null ? `${m.record.idealPct}%` : '—'}
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          ) : (
+                            <p className="text-[10.5px] leading-relaxed text-amber-200">
+                              <strong>No Workings Yet:</strong> {m.authorName} hasn’t completed a 4-year term in Aso Rock yet. Finish a term to earn a verified Presidential Record badge!
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                       <p className="mt-1.5 text-xs leading-relaxed font-medium text-[#1E2E26] break-words">
                         {m.message}
@@ -217,6 +309,20 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
               onSubmit={(e) => void handleSubmit(e)}
               className="border-t-2 border-[#1D2E25]/20 bg-white p-3"
             >
+              {/* Show your own attached Presidential Record badge before you argue! */}
+              <div className="mb-2 flex items-center justify-between rounded-lg bg-[#F2F6F0] px-2.5 py-1 text-[10px] font-bold text-[#273B31]">
+                {myRecord ? (
+                  <span className="inline-flex items-center gap-1 text-emerald-900">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                    Posting with your verified record: <strong>Grade {myRecord.grade}</strong> (Rice ₦{myRecord.ricePrice ? `${(myRecord.ricePrice / 1000).toFixed(0)}k` : '—'})
+                  </span>
+                ) : (
+                  <span className="text-amber-800">
+                    No completed term yet — finish 1 term to unlock your verified record badge!
+                  </span>
+                )}
+              </div>
+
               <div className="mb-2 flex flex-wrap gap-1">
                 {STANCES.map((s) => (
                   <button
@@ -252,7 +358,7 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
                   maxLength={240}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Drop your take on Nigeria, fuel, power, safety..."
+                  placeholder="Drop your take — and back it up with your record..."
                   className="flex-1 rounded-lg border border-[#CBD5CE] bg-[#FAFBF7] px-3 py-2 text-xs font-medium text-[#111D18] focus:border-[#0B291E] focus:outline-none"
                 />
                 <button
