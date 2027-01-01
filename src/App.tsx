@@ -65,6 +65,7 @@ import {
   fetchPlaybookStats,
   logPlayerCompletion,
   logPlayerStart,
+  sendActiveHeartbeat,
 } from './engine/telemetry';
 import { playBetrayalSting } from './engine/voiceEngine';
 
@@ -284,7 +285,11 @@ export default function App() {
   const [activeCall, setActiveCall] = useState<LiveCallEvent | null>(null);
   const [twistBanner, setTwistBanner] = useState<string | null>(null);
   const [impactToast, setImpactToast] = useState<string | null>(null);
-  const [liveStats, setLiveStats] = useState<PlaybookLiveStats>({ totalRegistered: 0, totalCompleted: 0 });
+  const [liveStats, setLiveStats] = useState<PlaybookLiveStats>({
+    playingNow: 1,
+    totalRegistered: 0,
+    totalCompleted: 0,
+  });
   const [specialNotice, setSpecialNotice] = useState<{ title: string; body: string; cta: string } | null>(null);
   const [gameOverReason, setGameOverReason] = useState<string | null>(null);
   const [selfMirrorPick, setSelfMirrorPick] = useState<string | null>(null);
@@ -307,6 +312,10 @@ export default function App() {
       }
     }
     void fetchPlaybookStats().then(setLiveStats);
+    const poll = window.setInterval(() => {
+      void sendActiveHeartbeat().then(() => fetchPlaybookStats().then(setLiveStats));
+    }, 25000);
+    return () => window.clearInterval(poll);
   }, []);
 
   const currentEra = getCurrentEra(turn);
@@ -782,7 +791,7 @@ export default function App() {
             <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-700/25 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-950">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               <span>
-                {liveStats.totalRegistered.toLocaleString()} Players Joined · {liveStats.totalCompleted.toLocaleString()} Terms Graded
+                {liveStats.playingNow.toLocaleString()} Playing Now · {liveStats.totalRegistered.toLocaleString()} Unique Players · {liveStats.totalCompleted.toLocaleString()} Graded
               </span>
             </div>
 
@@ -1047,6 +1056,9 @@ export default function App() {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold sm:text-[11px]">
+              <span className="flex items-center gap-1 rounded-md border border-emerald-400/40 bg-emerald-950/90 px-2 py-1 text-emerald-300" title="Currently playing right now">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> {liveStats.playingNow} Live
+              </span>
               <span className="flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-950/80 px-2 py-1 text-emerald-300">
                 <Coins className="h-3 w-3" /> ₦{treasury}T
               </span>

@@ -1,74 +1,59 @@
-// Lightweight Supabase REST telemetry for THE PLAYBOOK (zero extra npm bundle size!)
-const SUPABASE_URL = 'https://hvpeyjxlgfasjsbjrwcr.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_GuuPfQWYS26mEpW2oLKoOA_STodfnU4';
-
-const headers = {
-  apikey: SUPABASE_KEY,
-  Authorization: `Bearer ${SUPABASE_KEY}`,
-  'Content-Type': 'application/json',
-};
+// Edge IP-deduplicated telemetry + live active-player presence for THE PLAYBOOK
 
 export interface PlaybookLiveStats {
+  playingNow: number;
   totalRegistered: number;
   totalCompleted: number;
 }
 
-/** Fetches live count of registered/started & completed terms from Supabase */
+const isWorkerOrigin = () =>
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.workers.dev');
+
+/** Fetches live count of currently playing users, unique registered IPs, and completed terms */
 export async function fetchPlaybookStats(): Promise<PlaybookLiveStats> {
   try {
-    const [startedRes, completedRes] = await Promise.all([
-      fetch(`${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.started`, {
-        method: 'HEAD',
-        headers: { ...headers, Prefer: 'count=exact' },
-      }),
-      fetch(`${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.completed`, {
-        method: 'HEAD',
-        headers: { ...headers, Prefer: 'count=exact' },
-      }),
-    ]);
-
-    const parseCount = (res: Response) => {
-      const range = res.headers.get('content-range'); // e.g. "0-0/12" or "*/0"
-      if (!range) return 0;
-      const total = Number(range.split('/')[1]);
-      return Number.isFinite(total) ? total : 0;
-    };
-
-    return {
-      totalRegistered: parseCount(startedRes),
-      totalCompleted: parseCount(completedRes),
-    };
+    if (isWorkerOrigin()) {
+      const res = await fetch('/api/stats', { cache: 'no-store' });
+      if (res.ok) {
+        const data = (await res.json()) as PlaybookLiveStats;
+        return {
+          playingNow: Math.max(1, Number(data.playingNow) || 1),
+          totalRegistered: Number(data.totalRegistered) || 0,
+          totalCompleted: Number(data.totalCompleted) || 0,
+        };
+      }
+    }
   } catch {
-    return { totalRegistered: 0, totalCompleted: 0 };
+    // Fallback gracefully
   }
+  return { playingNow: 1, totalRegistered: 0, totalCompleted: 0 };
 }
 
-const REGISTERED_KEY = 'the_playbook_registered_v1';
-
-/** Logs a unique player registration ONCE per browser/device (replays won't inflate player count!) */
+/** Registers this IP ONCE on the Cloudflare edge (same IP can NEVER register twice!) */
 export async function logPlayerStart(playerName: string, candidateMode: 'preset' | 'custom') {
   try {
-    if (typeof window !== 'undefined' && window.localStorage.getItem(REGISTERED_KEY)) {
-      return; // Already counted this unique player!
-    }
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs`, {
+    if (!isWorkerOrigin()) return;
+    await fetch('/api/register', {
       method: 'POST',
-      headers,
-      body: JSON.stringify({
-        player_name: playerName.slice(0, 36),
-        candidate_mode: candidateMode,
-        status: 'started',
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerName, candidateMode }),
     });
-    if (res.ok && typeof window !== 'undefined') {
-      window.localStorage.setItem(REGISTERED_KEY, '1');
-    }
   } catch {
     // Non-blocking telemetry
   }
 }
 
-/** Logs when a player finishes a term with their final Grade & economic metrics */
+/** Sends a lightweight active-player heartbeat so the live "Playing Now" count stays accurate */
+export async function sendActiveHeartbeat() {
+  try {
+    if (!isWorkerOrigin()) return;
+    await fetch('/api/heartbeat', { method: 'POST' });
+  } catch {
+    // Ignore transient network errors
+  }
+}
+
+/** Logs when a player completes a term with their final grade & economic metrics */
 export async function logPlayerCompletion(payload: {
   playerName: string;
   candidateMode: 'preset' | 'custom';
@@ -78,18 +63,11 @@ export async function logPlayerCompletion(payload: {
   mentalHealth: number;
 }) {
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs`, {
+    if (!isWorkerOrigin()) return;
+    await fetch('/api/complete', {
       method: 'POST',
-      headers,
-      body: JSON.stringify({
-        player_name: payload.playerName.slice(0, 36),
-        candidate_mode: payload.candidateMode,
-        status: 'completed',
-        final_grade: payload.finalGrade,
-        fuel_price: payload.fuelPrice,
-        rice_price: payload.ricePrice,
-        mental_health: payload.mentalHealth,
-      }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
   } catch {
     // Non-blocking telemetry
