@@ -139,6 +139,7 @@ export default {
         fuelPrice?: number;
         ricePrice?: number;
         mentalHealth?: number;
+        contact?: string;
       };
       const ipHash = await hashIp(clientIp);
       await fetch(`${SUPABASE_URL}/rest/v1/playbook_runs`, {
@@ -152,6 +153,7 @@ export default {
           fuel_price: body.fuelPrice ?? null,
           rice_price: body.ricePrice ?? null,
           mental_health: body.mentalHealth ?? null,
+          contact: body.contact ? String(body.contact).trim().slice(0, 80) : null,
           ip_hash: ipHash,
           last_seen: new Date().toISOString(),
         }),

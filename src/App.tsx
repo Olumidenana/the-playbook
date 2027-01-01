@@ -301,6 +301,9 @@ export default function App() {
   const [specialNotice, setSpecialNotice] = useState<{ title: string; body: string; cta: string } | null>(null);
   const [gameOverReason, setGameOverReason] = useState<string | null>(null);
   const [selfMirrorPick, setSelfMirrorPick] = useState<string | null>(null);
+  const [claimContact, setClaimContact] = useState('');
+  const [claimName, setClaimName] = useState('');
+  const [claimSaved, setClaimSaved] = useState(false);
   const [copiedChallenge, setCopiedChallenge] = useState(false);
   const [rivalChallenge, setRivalChallenge] = useState<{
     grade: string;
@@ -388,6 +391,9 @@ export default function App() {
     setSpecialNotice(null);
     setGameOverReason(null);
     setSelfMirrorPick(null);
+    setClaimContact('');
+    setClaimName('');
+    setClaimSaved(false);
     setImpactToast(null);
     setStarted(true);
     // Log player registration live to Supabase!
@@ -1799,6 +1805,63 @@ export default function App() {
                   ))}
                 </ul>
               </div>
+            </div>
+
+            {/* OPT-IN LEADERBOARD & EARLY ACCESS LEAD CAPTURE (Zero Wall, Real Verified Users!) */}
+            <div className="mt-4 rounded-xl border-2 border-[#B8924A] bg-[#FFFDF5] p-3.5">
+              <div className="font-monopoly flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#0B291E] uppercase">
+                <Trophy className="h-4 w-4 text-amber-600" /> Claim Your Spot on the Live National Leaderboard
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#3A4D44]">
+                Enter your name &amp; Email (or @X handle) to rank publicly and get early access to our next Nigeria game!
+              </p>
+              {claimSaved ? (
+                <div className="mt-2 rounded-lg bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-950">
+                  ✅ Claimed! You’re locked in on the National Leaderboard &amp; Early Access list.
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!claimContact.trim()) return;
+                    setClaimSaved(true);
+                    void logPlayerCompletion({
+                      playerName: claimName.trim() || activePlayerName,
+                      candidateMode: builderMode,
+                      finalGrade,
+                      fuelPrice,
+                      ricePrice,
+                      mentalHealth,
+                      contact: claimContact.trim(),
+                    }).then(() => fetchLeaderboard().then(setLeaders));
+                  }}
+                  className="mt-2 flex flex-col gap-2 sm:flex-row"
+                >
+                  <input
+                    type="text"
+                    maxLength={28}
+                    value={claimName}
+                    onChange={(e) => setClaimName(e.target.value)}
+                    placeholder={`Display name (${activePlayerName})`}
+                    className="rounded-lg border border-[#CBD5CE] bg-white px-2.5 py-2 text-xs font-semibold text-[#111D18] focus:border-[#0B291E] focus:outline-none sm:w-40"
+                  />
+                  <input
+                    type="text"
+                    required
+                    maxLength={70}
+                    value={claimContact}
+                    onChange={(e) => setClaimContact(e.target.value)}
+                    placeholder="Email or @X handle (kept private)"
+                    className="flex-1 rounded-lg border border-[#CBD5CE] bg-white px-2.5 py-2 text-xs font-semibold text-[#111D18] focus:border-[#0B291E] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="font-monopoly cursor-pointer rounded-lg bg-[#0B291E] px-3.5 py-2 text-xs font-bold tracking-wider text-[#F3D792] uppercase hover:bg-[#133C2C]"
+                  >
+                    CLAIM →
+                  </button>
+                </form>
+              )}
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">

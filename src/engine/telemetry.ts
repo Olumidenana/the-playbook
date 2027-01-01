@@ -76,7 +76,7 @@ export async function sendActiveHeartbeat() {
   }
 }
 
-/** Logs when a player completes a term with their final grade & economic metrics */
+/** Logs when a player completes a term (or claims a Leaderboard spot with optional Email/@X handle) */
 export async function logPlayerCompletion(payload: {
   playerName: string;
   candidateMode: 'preset' | 'custom';
@@ -84,6 +84,7 @@ export async function logPlayerCompletion(payload: {
   fuelPrice: number;
   ricePrice: number;
   mentalHealth: number;
+  contact?: string;
 }) {
   try {
     if (!isWorkerOrigin()) return;
