@@ -40,6 +40,7 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
   const [messages, setMessages] = useState<TownhallMessage[]>([]);
   const [myRecord, setMyRecord] = useState<PlayerRecordSummary | null>(null);
   const [myTag, setMyTag] = useState<string | null>(null);
+  const [onlineNow, setOnlineNow] = useState<number>(1);
   const [expandedProfileId, setExpandedProfileId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [authorName, setAuthorName] = useState(defaultAuthorName || 'Citizen');
@@ -59,6 +60,7 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
     setMessages(feed.messages);
     setMyRecord(feed.myRecord);
     setMyTag(feed.myTag);
+    setOnlineNow(feed.onlineNow);
   };
 
   useEffect(() => {
@@ -128,6 +130,9 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
           <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
           <MessageSquare className="h-4 w-4" />
           <span className="font-monopoly uppercase">Townhall</span>
+          <span className="rounded-full bg-emerald-500/25 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-200">
+            {onlineNow} online
+          </span>
           {messages.length > 0 && (
             <span className="rounded-full bg-[#F3D792] px-1.5 py-0.5 text-[10px] font-black text-[#0B291E]">
               {messages.length}
@@ -142,9 +147,12 @@ export function TownhallChatDrawer({ defaultAuthorName }: TownhallChatDrawerProp
             {/* Header */}
             <div className="flex items-center justify-between border-b-2 border-[#1D2E25] bg-[#0B291E] px-4 py-3 text-white">
               <div>
-                <div className="font-monopoly flex items-center gap-1.5 text-sm font-bold tracking-wider text-[#F3D792] uppercase">
+                <div className="font-monopoly flex flex-wrap items-center gap-1.5 text-sm font-bold tracking-wider text-[#F3D792] uppercase">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                  Live Townhall · Show Your Record
+                  <span>Live Townhall</span>
+                  <span className="rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    {onlineNow} Online Now
+                  </span>
                 </div>
                 <p className="text-[10px] text-emerald-200">
                   Tap any citizen’s badge to see what they actually did for Nigeria!

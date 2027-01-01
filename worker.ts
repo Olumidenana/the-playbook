@@ -248,7 +248,8 @@ export default {
         }
       >();
 
-      const [voteRes, runsRes] = await Promise.all([
+      const cutoff = new Date(Date.now() - 75_000).toISOString();
+      const [voteRes, runsRes, activeRes] = await Promise.all([
         ids.length > 0
           ? fetch(
               `${SUPABASE_URL}/rest/v1/playbook_chat_votes?select=message_id,ip_hash,vote&message_id=in.(${ids.join(',')})`,
@@ -261,7 +262,15 @@ export default {
               { headers: sbHeaders }
             )
           : Promise.resolve(null),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/playbook_runs?select=id&status=eq.started&last_seen=gte.${encodeURIComponent(cutoff)}`,
+          {
+            method: 'HEAD',
+            headers: { ...sbHeaders, Prefer: 'count=exact' },
+          }
+        ),
       ]);
+      const onlineNow = Math.max(1, parseRangeTotal(activeRes));
 
       if (voteRes) {
         const votes = (await voteRes.json().catch(() => [])) as {
@@ -310,6 +319,7 @@ export default {
 
       return Response.json(
         {
+          onlineNow,
           myTag: toCitizenTag(ipHash),
           myRecord: recordMap.get(ipHash) ?? null,
           messages: msgs.map((m) => ({

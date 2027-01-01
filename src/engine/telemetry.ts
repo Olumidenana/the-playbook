@@ -134,28 +134,31 @@ export interface TownhallFeedResponse {
   messages: TownhallMessage[];
   myRecord: PlayerRecordSummary | null;
   myTag: string | null;
+  onlineNow: number;
 }
 
 export async function fetchTownhallMessages(): Promise<TownhallFeedResponse> {
   try {
-    if (!isWorkerOrigin()) return { messages: [], myRecord: null, myTag: null };
+    if (!isWorkerOrigin()) return { messages: [], myRecord: null, myTag: null, onlineNow: 1 };
     const res = await fetch('/api/chat', { cache: 'no-store' });
     if (res.ok) {
       const data = (await res.json()) as {
         messages?: TownhallMessage[];
         myRecord?: PlayerRecordSummary | null;
         myTag?: string | null;
+        onlineNow?: number;
       };
       return {
         messages: data.messages ?? [],
         myRecord: data.myRecord ?? null,
         myTag: data.myTag ?? null,
+        onlineNow: Math.max(1, Number(data.onlineNow) || 1),
       };
     }
   } catch {
     // Ignore transient network errors
   }
-  return { messages: [], myRecord: null, myTag: null };
+  return { messages: [], myRecord: null, myTag: null, onlineNow: 1 };
 }
 
 export async function postTownhallMessage(
