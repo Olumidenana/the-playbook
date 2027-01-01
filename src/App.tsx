@@ -270,6 +270,8 @@ export default function App() {
   const [tokenPos, setTokenPos] = useState(0);
   const [godfatherPos, setGodfatherPos] = useState(12);
   const [rolling, setRolling] = useState(false);
+  const [diceTumbling, setDiceTumbling] = useState(false);
+  const [rollNonce, setRollNonce] = useState(0);
   const [dice, setDice] = useState<[number, number]>([3, 4]);
 
   // Core Presidential & REAL Current Nigerian Economic Reality
@@ -382,6 +384,8 @@ export default function App() {
     setTokenPos(0);
     setGodfatherPos(12);
     setRolling(false);
+    setDiceTumbling(false);
+    setRollNonce(0);
     setTreasury(baseCand.startingTreasury);
     setHope(baseCand.startingHope);
     setMentalHealth(baseCand.startingMental);
@@ -465,35 +469,46 @@ export default function App() {
   const handleRollDice = () => {
     if (rolling || activeTile || activeDeckCard || specialNotice || gameOverReason) return;
     setRolling(true);
+    setDiceTumbling(true);
     playDiceRoll();
 
-    const d1 = 1 + Math.floor(Math.random() * 5);
-    const d2 = 1 + Math.floor(Math.random() * 5);
+    // Fair standard 6-sided dice (previous * 5 bug prevented 6 from ever rolling!)
+    const d1 = 1 + Math.floor(Math.random() * 6);
+    const d2 = 1 + Math.floor(Math.random() * 6);
     const steps = d1 + d2;
 
+    // Trigger 3D cube spin directly to the rolled faces
+    setDice([d1, d2]);
+    setRollNonce((n) => n + 1);
+
+    // Wait for the 0.94s 3D tumble + bounce settle to finish
     setTimeout(() => {
-      setDice([d1, d2]);
-      let step = 0;
-      let cur = tokenPos;
+      setDiceTumbling(false);
 
-      const hopTimer = setInterval(() => {
-        step++;
-        cur = (cur + 1) % BOARD_TILES.length;
-        setTokenPos(cur);
-        playTokenHop(step);
+      // Brief pause so player reads the landed dice before the token hops
+      setTimeout(() => {
+        let step = 0;
+        let cur = tokenPos;
 
-        if (cur === 0 && step < steps) {
-          setTreasury((t) => t + 18);
-          setHeadline('Passed ASO ROCK GO! +₦18T Federal Allocation cleared into Treasury.');
-        }
+        const hopTimer = setInterval(() => {
+          step++;
+          cur = (cur + 1) % BOARD_TILES.length;
+          setTokenPos(cur);
+          playTokenHop(step);
 
-        if (step >= steps) {
-          clearInterval(hopTimer);
-          setRolling(false);
-          resolveLanding(BOARD_TILES[cur]);
-        }
-      }, 140);
-    }, 420);
+          if (cur === 0 && step < steps) {
+            setTreasury((t) => t + 18);
+            setHeadline('Passed ASO ROCK GO! +₦18T Federal Allocation cleared into Treasury.');
+          }
+
+          if (step >= steps) {
+            clearInterval(hopTimer);
+            setRolling(false);
+            resolveLanding(BOARD_TILES[cur]);
+          }
+        }, 135);
+      }, 160);
+    }, 950);
   };
 
   const resolveLanding = (tile: BoardTile) => {
@@ -1571,10 +1586,18 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#1D2E25] bg-[#0B291E] p-1.5 shadow-md sm:gap-2.5 sm:p-2.5">
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <PhysicalDice value={dice[0]} rolling={rolling} />
-                <PhysicalDice value={dice[1]} rolling={rolling} />
+            <div className="relative z-10 flex items-center justify-between gap-2 overflow-visible rounded-xl border-2 border-[#1D2E25] bg-[#0B291E] px-2 py-2 shadow-md sm:gap-2.5 sm:px-3 sm:py-2.5">
+              <div className="flex items-center gap-2 overflow-visible sm:gap-2.5">
+                <PhysicalDice value={dice[0]} tumbling={diceTumbling} rollNonce={rollNonce} variant={0} />
+                <PhysicalDice value={dice[1]} tumbling={diceTumbling} rollNonce={rollNonce} variant={1} />
+                <div
+                  className={`font-monopoly flex h-7 min-w-[28px] items-center justify-center rounded-md border border-[#B8924A]/50 bg-[#133B2C] px-1.5 text-xs font-bold text-[#F5DE9E] transition-all sm:h-8 sm:min-w-[32px] sm:text-sm ${
+                    diceTumbling ? 'scale-90 opacity-40' : 'scale-100 opacity-100'
+                  }`}
+                  title="Total dice roll"
+                >
+                  {diceTumbling ? '…' : dice[0] + dice[1]}
+                </div>
               </div>
 
               <button
@@ -1594,7 +1617,7 @@ export default function App() {
                 }
                 className="font-monopoly flex-1 cursor-pointer rounded-lg border-2 border-[#F5DE9E] bg-gradient-to-b from-[#E5BC64] to-[#B8862D] px-2 py-2 text-center text-xs font-bold tracking-[0.08em] text-[#111D18] uppercase shadow-[0_3px_0_#6B4C12] transition hover:brightness-105 active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-45 sm:px-3 sm:py-2.5 sm:text-base"
               >
-                {rolling ? 'MOVING...' : 'ROLL'}
+                {diceTumbling ? 'ROLLING...' : rolling ? 'MOVING...' : 'ROLL'}
               </button>
             </div>
           </div>

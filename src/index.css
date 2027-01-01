@@ -45,16 +45,148 @@
   background: linear-gradient(180deg, #fafcf8 0%, #eff4ec 100%);
 }
 
-@keyframes dice-tumble {
-  0% { transform: rotate(0deg) translateY(0px) scale(1); }
-  25% { transform: rotate(-18deg) translateY(-4px) scale(1.08); }
-  50% { transform: rotate(15deg) translateY(2px) scale(0.95); }
-  75% { transform: rotate(-10deg) translateY(-3px) scale(1.04); }
-  100% { transform: rotate(0deg) translateY(0px) scale(1); }
+/* True 3D CSS Ivory Monopoly Dice */
+.dice-scene {
+  --dice-size: 38px;
+  --dice-half: 19px;
+  position: relative;
+  width: var(--dice-size);
+  height: var(--dice-size);
+  perspective: 320px;
+  flex-shrink: 0;
 }
 
-.animate-dice-tumble {
-  animation: dice-tumble 0.24s ease-in-out infinite;
+@media (min-width: 640px) {
+  .dice-scene {
+    --dice-size: 44px;
+    --dice-half: 22px;
+  }
+}
+
+.dice-shadow {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -4px;
+  height: 9px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0) 75%);
+  pointer-events: none;
+  transform-origin: center;
+}
+
+.dice-arc {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.dice-camera-tilt {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 280ms ease-out;
+}
+
+.dice-camera-left {
+  transform: rotateX(-13deg) rotateY(12deg);
+}
+
+.dice-camera-right {
+  transform: rotateX(-11deg) rotateY(-12deg);
+}
+
+.dice-cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.dice-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  border: 1.5px solid #c9bfaa;
+  background: linear-gradient(145deg, #ffffff 0%, #f5f0e5 58%, #ddd4c2 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 5px rgba(139, 126, 102, 0.28);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.dice-core {
+  position: absolute;
+  inset: 1px;
+  background: #d5cbb8;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.dice-core-x {
+  transform: rotateY(90deg);
+}
+
+.dice-core-y {
+  transform: rotateX(90deg);
+}
+
+.dice-core-z {
+  transform: translateZ(0px);
+}
+
+@keyframes dice-throw-a {
+  0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+  22%  { transform: translate3d(-4px, -22px, 18px) rotateZ(-14deg) scale(1.1); }
+  48%  { transform: translate3d(2px, 1px, 6px) rotateZ(8deg) scale(0.96); }
+  66%  { transform: translate3d(-1px, -10px, 8px) rotateZ(-6deg) scale(1.04); }
+  84%  { transform: translate3d(0, 1px, 2px) rotateZ(3deg) scale(0.99); }
+  100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+}
+
+@keyframes dice-throw-b {
+  0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+  26%  { transform: translate3d(4px, -26px, 20px) rotateZ(16deg) scale(1.12); }
+  52%  { transform: translate3d(-2px, 2px, 6px) rotateZ(-9deg) scale(0.95); }
+  70%  { transform: translate3d(1px, -11px, 8px) rotateZ(5deg) scale(1.03); }
+  86%  { transform: translate3d(0, 1px, 2px) rotateZ(-2deg) scale(0.99); }
+  100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+}
+
+@keyframes dice-shadow-a {
+  0%   { transform: scale(1); opacity: 0.9; }
+  22%  { transform: scale(1.45); opacity: 0.35; }
+  48%  { transform: scale(0.95); opacity: 0.95; }
+  66%  { transform: scale(1.22); opacity: 0.55; }
+  84%  { transform: scale(0.98); opacity: 0.92; }
+  100% { transform: scale(1); opacity: 0.9; }
+}
+
+@keyframes dice-shadow-b {
+  0%   { transform: scale(1); opacity: 0.9; }
+  26%  { transform: scale(1.52); opacity: 0.32; }
+  52%  { transform: scale(0.94); opacity: 0.96; }
+  70%  { transform: scale(1.25); opacity: 0.52; }
+  86%  { transform: scale(0.98); opacity: 0.92; }
+  100% { transform: scale(1); opacity: 0.9; }
+}
+
+.animate-dice-throw-a {
+  animation: dice-throw-a 0.88s cubic-bezier(0.22, 0.72, 0.28, 1) forwards;
+}
+
+.animate-dice-throw-b {
+  animation: dice-throw-b 0.94s cubic-bezier(0.22, 0.72, 0.28, 1) forwards;
+}
+
+.animate-dice-shadow-a {
+  animation: dice-shadow-a 0.88s cubic-bezier(0.22, 0.72, 0.28, 1) forwards;
+}
+
+.animate-dice-shadow-b {
+  animation: dice-shadow-b 0.94s cubic-bezier(0.22, 0.72, 0.28, 1) forwards;
 }
 
 @keyframes token-hop {
