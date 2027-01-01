@@ -249,7 +249,7 @@ export default function App() {
   const [selectedCandidate, setSelectedCandidate] = useState<PresidentialCandidate>(CANDIDATES[0]);
   const [idealTargets, setIdealTargets] = useState<IdealNigeriaTargets>(DEFAULT_IDEAL_TARGETS);
   const [customConfig, setCustomConfig] = useState<CustomPresidentConfig>({
-    name: 'Your Name',
+    name: '',
     skinTone: SKIN_TONES[1].hex,
     hair: 'afro',
     outfitColor: OUTFIT_COLORS[0].hex,
@@ -742,16 +742,38 @@ export default function App() {
   const diagnosis = getDeepDiagnosis();
 
   const computeGrade = () => {
-    if (cabalGrip <= 5 || treasury <= 0) return 'F';
-    const score =
-      (diagnosis.politicalRealityScore * 0.45) +
-      (mentalHealth * 0.35) +
-      (ricePrice <= 75000 ? 20 : ricePrice <= 98000 ? 12 : 4);
-    if (score >= 86) return 'S';
-    if (score >= 76) return 'A';
-    if (score >= 65) return 'B+';
-    if (score >= 54) return 'C';
-    if (score >= 42) return 'D-';
+    const { overallPct } = computeIdealNigeriaProgress(idealTargets, {
+      fuel: fuelPrice,
+      rice: ricePrice,
+      powerMw,
+      security,
+    });
+    const ricePts =
+      ricePrice <= 65000 ? 28 : ricePrice <= 75000 ? 22 : ricePrice <= 90000 ? 14 : ricePrice <= 98000 ? 8 : 2;
+    const fuelPts = fuelPrice <= 700 ? 14 : fuelPrice <= 850 ? 10 : fuelPrice <= 1000 ? 6 : 2;
+    const peacePts = mentalHealth * 0.28;
+    const realityPts = diagnosis.politicalRealityScore * 0.22;
+    const goalPts = overallPct * 0.14;
+    const ousted = cabalGrip <= 5 || treasury <= 0;
+
+    // Reformers who fixed prices & citizen peace shouldn't be stamped 'F' just for angering cabals —
+    // apply a fair -14 political survival penalty and cap at B+ instead!
+    const rawScore = ricePts + fuelPts + peacePts + realityPts + goalPts - (ousted ? 14 : 0);
+
+    if (ousted) {
+      if (rawScore >= 66) return 'B+';
+      if (rawScore >= 56) return 'B';
+      if (rawScore >= 46) return 'C+';
+      if (rawScore >= 36) return 'C';
+      if (rawScore >= 26) return 'D-';
+      return 'F';
+    }
+
+    if (rawScore >= 86) return 'S';
+    if (rawScore >= 76) return 'A';
+    if (rawScore >= 65) return 'B+';
+    if (rawScore >= 54) return 'C';
+    if (rawScore >= 42) return 'D-';
     return 'F';
   };
   const finalGrade = computeGrade();
@@ -1184,30 +1206,48 @@ export default function App() {
             </div>
           )}
 
-          {/* Optional Unique Player Nickname / Callsign so two Tunde Adeyemis never collide! */}
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              type="text"
-              maxLength={18}
-              value={playerCallsign}
-              onChange={(e) => {
-                const v = e.target.value;
-                setPlayerCallsign(v);
-                try {
-                  window.localStorage.setItem('the_playbook_callsign', v);
-                } catch {
-                  // ignore storage errors
-                }
-              }}
-              placeholder="Your nickname / @handle (optional — keeps you unique!)"
-              className="flex-1 rounded-xl border-2 border-[#1D2E25]/30 bg-white px-3 py-3 text-xs font-bold text-[#111D18] focus:border-[#0B291E] focus:outline-none sm:max-w-xs"
-            />
-            <button
-              onClick={startWithActiveCharacter}
-              className="font-monopoly flex-1 cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] py-3.5 text-base font-bold tracking-[0.14em] text-[#F3D792] uppercase shadow-[0_5px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px]"
-            >
-              TAKE OATH AS {activePlayerName} →
-            </button>
+          {/* STEP 3: CREATE YOUR UNIQUE USERNAME (Shows on Leaderboard & Live Townhall Chat!) */}
+          <div className="mt-4 rounded-xl border-2 border-[#B8924A]/65 bg-[#FFFDF5] p-3.5 text-left shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="font-monopoly text-xs font-bold tracking-wider text-[#0B291E] uppercase">
+                STEP 3 · CREATE YOUR USERNAME (NO PASSWORD)
+              </span>
+              <span className="rounded bg-[#0B291E]/10 px-2 py-0.5 text-[10px] font-bold text-[#0B291E]">
+                Shows on Leaderboard &amp; Townhall
+              </span>
+            </div>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                type="text"
+                maxLength={20}
+                value={builderMode === 'custom' ? customConfig.name : playerCallsign}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (builderMode === 'custom') {
+                    setCustomConfig((p) => ({ ...p, name: v }));
+                  }
+                  setPlayerCallsign(v);
+                  try {
+                    window.localStorage.setItem('the_playbook_callsign', v);
+                  } catch {
+                    // ignore storage errors
+                  }
+                }}
+                placeholder="Type your username or @handle (e.g. Kola, @Ade)"
+                className="flex-1 rounded-xl border-2 border-[#1D2E25]/30 bg-white px-3 py-2.5 text-xs font-bold text-[#111D18] focus:border-[#0B291E] focus:outline-none"
+              />
+              <button
+                onClick={startWithActiveCharacter}
+                className="font-monopoly cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] px-5 py-3 text-sm font-bold tracking-[0.12em] text-[#F3D792] uppercase shadow-[0_4px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px] sm:text-base"
+              >
+                TAKE OATH AS {activePlayerName} →
+              </button>
+            </div>
+            {!playerCallsign.trim() && builderMode === 'preset' && (
+              <p className="mt-1.5 text-[10.5px] font-semibold text-amber-800">
+                Tip: Add your username so you don’t appear as another generic “{selectedCandidate.name}” on the leaderboard!
+              </p>
+            )}
           </div>
 
           {/* LIVE NATIONAL LEADERBOARD (Top Presidents Today) */}
