@@ -36,11 +36,14 @@ import {
   CITIZEN_VOICES,
   COLOR_SETS,
   PLAYBOOK_CARDS,
+  TENURE_PROMISES,
   BoardTile,
   DeckCard,
   PresidentialCandidate,
   SectorStatus,
+  TenurePromise,
   TileChoice,
+  formatTenureQuarter,
   getCurrentEra,
   getTileGridPos,
 } from './data/boardData';
@@ -54,6 +57,7 @@ import {
 } from './components/CustomPresidentAvatar';
 import { LiveCallEvent, LiveCallModal } from './components/LiveCallModal';
 import { PhysicalDice } from './components/PhysicalDice';
+import { ReElectionCampaignModal } from './components/ReElectionCampaignModal';
 import { downloadPresidentialScorecard } from './components/ScorecardDownload';
 import { playDiceRoll, playStamp, playTokenHop } from './engine/sound';
 import {
@@ -173,7 +177,7 @@ const PLOT_TWISTS = [
   },
 ];
 
-const MAX_TURNS = 10;
+const MAX_TURNS = 16; // 4 Full Years (Q1–Q4 per year!)
 
 interface DecisionLog {
   turn: number;
@@ -235,6 +239,7 @@ function getShuffledChoices<T>(choices: readonly T[], seed: number): T[] {
 export default function App() {
   const [builderMode, setBuilderMode] = useState<'preset' | 'custom'>('preset');
   const [selectedCandidate, setSelectedCandidate] = useState<PresidentialCandidate>(CANDIDATES[0]);
+  const [selectedPromise, setSelectedPromise] = useState<TenurePromise>(TENURE_PROMISES[0]);
   const [customConfig, setCustomConfig] = useState<CustomPresidentConfig>({
     name: 'Your Name',
     skinTone: SKIN_TONES[1].hex,
@@ -243,6 +248,9 @@ export default function App() {
     backgroundId: 'reformer',
   });
   const [started, setStarted] = useState(false);
+  const [termNumber, setTermNumber] = useState<1 | 2>(1);
+  const [showReElection, setShowReElection] = useState(false);
+  const [electionResult, setElectionResult] = useState<string>('TERM 1 COMPLETE');
   const [turn, setTurn] = useState(1);
   const [tokenPos, setTokenPos] = useState(0);
   const [godfatherPos, setGodfatherPos] = useState(12);
@@ -333,6 +341,9 @@ export default function App() {
     const displayName = activePlayerName;
 
     setTurn(1);
+    setTermNumber(1);
+    setShowReElection(false);
+    setElectionResult('TERM 1 COMPLETE');
     setTokenPos(0);
     setGodfatherPos(12);
     setRolling(false);
@@ -384,15 +395,30 @@ export default function App() {
 
   const checkEndOfTerm = (nextTurn: number, nextTreasury: number, nextCabal: number) => {
     if (nextCabal <= 5) {
+      setElectionResult('IMPEACHED BY SENATE');
       setGameOverReason('IMPEACHED BY THE SENATE & CABAL — You fought entrenched interests without building political cover.');
       return true;
     }
     if (nextTreasury <= 0) {
+      setElectionResult('TREASURY BANKRUPT');
       setGameOverReason('TREASURY BANKRUPT — Federal accounts ran dry and salaries froze before Election Day.');
       return true;
     }
     if (nextTurn > MAX_TURNS) {
-      setGameOverReason('TERM COMPLETE — Look at how your decisions actually impacted your family, the economy, and Nigerians at large.');
+      if (termNumber === 1) {
+        // End of Term 1 -> Trigger Re-Election Campaign Night!
+        setShowReElection(true);
+        return true;
+      }
+      const kept = selectedPromise.checkMet({
+        fuel: fuelPrice,
+        rice: ricePrice,
+        dollar: dollarRate,
+        powerMw,
+        peace: mentalHealth,
+      });
+      setElectionResult(`2-TERM LEGACY (8 YRS) · ${kept ? 'PROMISE KEPT' : 'PROMISE BROKEN'}`);
+      setGameOverReason('8-YEAR TWO-TERM LEGACY COMPLETE — History has recorded your impact on Nigeria.');
       return true;
     }
     return false;
@@ -568,14 +594,14 @@ export default function App() {
     if (!checkEndOfTerm(nextTurn, nextTreasury, nextCabal)) {
       setTimeout(() => {
         advanceGodfatherTurn(updatedStatuses);
-        // Trigger Live Spoken Incoming Phone Calls on Turns 3, 6, and 8!
-        if (nextTurn === 3) {
+        // Trigger Live Spoken Incoming Phone Calls across the 4-year term (Y1Q4, Y3Q1, Y4Q1)!
+        if (nextTurn === 4) {
           setActiveCall(LIVE_CALLS[0]);
-        } else if (nextTurn === 6) {
+        } else if (nextTurn === 9) {
           setActiveCall(LIVE_CALLS[1]);
-        } else if (nextTurn === 8) {
+        } else if (nextTurn === 13) {
           setActiveCall(LIVE_CALLS[2]);
-        } else if (Math.random() < 0.28) {
+        } else if (Math.random() < 0.24) {
           // Unpredictable Nigerian Political Plot Twist!
           const twist = PLOT_TWISTS[Math.floor(Math.random() * PLOT_TWISTS.length)];
           playBetrayalSting();
@@ -745,7 +771,7 @@ export default function App() {
               “Everyone says Nigerian politics is easy — until you sit at the desk.”
             </p>
             <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed font-medium text-[#2A3B33] sm:text-sm">
-              <strong>10 quick moves (~3 mins) → Your Final Verdict.</strong> Roll the dice (real-life uncertainty), make fast calls, and see how your choices hit your family & Nigeria.
+              <strong>4 Real Years (16 Quarters) → Re-Election Campaign → Optional Term 2.</strong> Set your Day-1 Promise for Nigeria and see if you keep it under real pressure.
             </p>
             <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-700/25 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-950">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
@@ -952,6 +978,34 @@ export default function App() {
             </div>
           )}
 
+          {/* DAY-1 "MY IDEAL NIGERIA" PROMISE PICKER (1 TAP!) */}
+          <div className="mt-4 rounded-xl border-2 border-[#1D2E25]/25 bg-white/85 p-3 text-left">
+            <div className="font-monopoly text-[11px] font-bold tracking-wider text-[#0B291E] uppercase">
+              🎯 Pick Your Day-1 Promise (Citizens Will Hold You To This On Election Day):
+            </div>
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {TENURE_PROMISES.map((pr) => {
+                const active = selectedPromise.id === pr.id;
+                return (
+                  <button
+                    key={pr.id}
+                    onClick={() => setSelectedPromise(pr)}
+                    className={`cursor-pointer rounded-xl border-2 p-2.5 text-left transition ${
+                      active
+                        ? 'border-[#0B291E] bg-[#0B291E] text-white shadow'
+                        : 'border-[#CBD5CE] bg-[#FAFBF7] text-[#14201A] hover:border-[#0B291E]'
+                    }`}
+                  >
+                    <div className="font-monopoly text-xs font-bold uppercase">{pr.shortLabel}</div>
+                    <div className={`mt-0.5 text-[10px] font-semibold ${active ? 'text-[#F3D792]' : 'text-[#4A5D54]'}`}>
+                      {pr.targetText}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <button
             onClick={startWithActiveCharacter}
             className="font-monopoly mt-5 w-full cursor-pointer rounded-xl border-2 border-[#0D2118] bg-[#0B291E] py-3.5 text-base font-bold tracking-[0.14em] text-[#F3D792] uppercase shadow-[0_5px_0_#071711] transition hover:bg-[#113A2B] active:translate-y-[2px]"
@@ -981,7 +1035,7 @@ export default function App() {
                   PRES. {activePlayerName}
                 </div>
                 <div className="text-[10px] font-semibold text-emerald-300">
-                  TURN {Math.min(turn, MAX_TURNS)}/{MAX_TURNS} · {currentEra.label}
+                  TERM {termNumber} · {formatTenureQuarter(turn, termNumber)} · {currentEra.label}
                 </div>
               </div>
             </div>
@@ -1030,24 +1084,28 @@ export default function App() {
             </div>
           )}
 
-          {/* CLEAR VISUAL TERM PROGRESS BAR -> SHOWS EXACTLY WHEN GAME ENDS & RESULTS APPEAR */}
+          {/* CLEAR VISUAL 4-YEAR TERM PROGRESS BAR + LIVE PROMISE TRACKER */}
           <div className="mt-2 border-t border-white/10 pt-2">
-            <div className="mb-1 flex items-center justify-between gap-2 text-[9px] font-bold tracking-wider uppercase">
-              <span className="shrink-0 text-emerald-300">Start</span>
-              <span className="truncate text-center text-[#F5DE9E]">
-                {Math.max(0, MAX_TURNS - turn + 1)} Moves Left → 🗳️ Verdict
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[9px] font-bold tracking-wider uppercase">
+              <span className="text-emerald-300">
+                🎯 {selectedPromise.shortLabel}:{' '}
+                {selectedPromise.progressText({
+                  fuel: fuelPrice,
+                  rice: ricePrice,
+                  dollar: dollarRate,
+                  powerMw,
+                  peace: mentalHealth,
+                })}
               </span>
-              <span className="shrink-0 text-amber-300">Election</span>
+              <span className="text-[#F5DE9E]">
+                {Math.max(0, MAX_TURNS - turn + 1)} Qtrs Left → 🗳️ {termNumber === 1 ? 'Campaign Night' : 'Legacy Verdict'}
+              </span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
                 style={{ width: `${Math.min(100, ((turn - 1) / MAX_TURNS) * 100)}%` }}
                 className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-[#F5DE9E] to-amber-400 transition-all duration-500"
               />
-            </div>
-            <div className="mt-1 hidden items-center justify-between text-[9px] text-slate-400 sm:flex">
-              <span>🎲 Dice = Real-life uncertainty (shocks hit even with plans)</span>
-              <span>Ends early if Treasury = ₦0 or Senate = 0%</span>
             </div>
           </div>
 
@@ -1220,7 +1278,7 @@ export default function App() {
 
               <button
                 onClick={handleRollDice}
-                disabled={rolling || Boolean(activeTile || activeDeckCard || activeCall || specialNotice || gameOverReason)}
+                disabled={rolling || Boolean(activeTile || activeDeckCard || activeCall || showReElection || specialNotice || gameOverReason)}
                 className="font-monopoly flex-1 cursor-pointer rounded-lg border-2 border-[#F5DE9E] bg-gradient-to-b from-[#E5BC64] to-[#B8862D] px-2 py-2 text-center text-xs font-bold tracking-[0.08em] text-[#111D18] uppercase shadow-[0_3px_0_#6B4C12] transition hover:brightness-105 active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-45 sm:px-3 sm:py-2.5 sm:text-base"
               >
                 {rolling ? 'MOVING...' : 'ROLL'}
@@ -1357,6 +1415,37 @@ export default function App() {
         />
       )}
 
+      {/* END OF TERM 1: RE-ELECTION CAMPAIGN NIGHT MODAL */}
+      {showReElection && !gameOverReason && (
+        <ReElectionCampaignModal
+          playerName={activePlayerName}
+          promise={selectedPromise}
+          fuelPrice={fuelPrice}
+          ricePrice={ricePrice}
+          dollarRate={dollarRate}
+          powerMw={powerMw}
+          mentalHealth={mentalHealth}
+          hope={hope}
+          cabalGrip={cabalGrip}
+          treasury={treasury}
+          onStartTerm2={(strategy) => {
+            if (strategy === 'palliative') setTreasury((t) => Math.max(0, t - 15));
+            if (strategy === 'playbook') setMentalHealth((m) => clamp(m - 12));
+            setShowReElection(false);
+            setTermNumber(2);
+            setTurn(1);
+            setHeadline(`🏆 RE-ELECTED! Pres. ${activePlayerName} sworn in for Term 2 (Years 5–8)!`);
+          }}
+          onFinishGame={(statusText, strategy) => {
+            if (strategy === 'palliative') setTreasury((t) => Math.max(0, t - 15));
+            if (strategy === 'playbook') setMentalHealth((m) => clamp(m - 12));
+            setShowReElection(false);
+            setElectionResult(statusText);
+            setGameOverReason(`ELECTION RESULT: ${statusText}`);
+          }}
+        />
+      )}
+
       {/* END-OF-TERM SCORECARD & MIRROR MODAL */}
       {gameOverReason && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
@@ -1483,6 +1572,7 @@ export default function App() {
                   downloadPresidentialScorecard({
                     candidateName: activePlayerName,
                     grade: finalGrade,
+                    electionResult,
                     archetypeTitle: archetype.title,
                     archetypeBadge: archetype.badge,
                     fuelPrice,

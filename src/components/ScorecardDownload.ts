@@ -1,6 +1,7 @@
 export interface ScorecardPayload {
   candidateName: string;
   grade: string;
+  electionResult: string;
   archetypeTitle: string;
   archetypeBadge: string;
   fuelPrice: number;
@@ -50,8 +51,8 @@ export function downloadPresidentialScorecard(data: ScorecardPayload) {
   ctx.fillText(data.archetypeTitle, 540, 178);
 
   ctx.fillStyle = '#10B981';
-  ctx.font = '700 26px Plus Jakarta Sans, sans-serif';
-  ctx.fillText(`${data.candidateName}  ·  GRADE: ${data.grade}  ·  ${data.archetypeBadge}`, 540, 228);
+  ctx.font = '700 24px Plus Jakarta Sans, sans-serif';
+  ctx.fillText(`${data.candidateName}  ·  GRADE: ${data.grade}  ·  ${data.electionResult}`, 540, 228);
 
   // Corner Rubber Stamp Grade Seal
   ctx.save();

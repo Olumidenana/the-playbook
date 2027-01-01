@@ -8,12 +8,55 @@ export interface TermEra {
   subtitle: string;
 }
 
+export interface TenurePromise {
+  id: 'food' | 'power' | 'naira';
+  shortLabel: string;
+  title: string;
+  targetText: string;
+  checkMet: (stats: { fuel: number; rice: number; dollar: number; powerMw: number; peace: number }) => boolean;
+  progressText: (stats: { fuel: number; rice: number; dollar: number; powerMw: number; peace: number }) => string;
+}
+
+export const TENURE_PROMISES: TenurePromise[] = [
+  {
+    id: 'food',
+    shortLabel: '🍚 Food & Fuel',
+    title: 'Affordable Food & Fuel',
+    targetText: 'Rice < ₦75k & Fuel < ₦850/L',
+    checkMet: (s) => s.rice <= 75000 && s.fuel <= 850,
+    progressText: (s) => `Rice ₦${(s.rice / 1000).toFixed(0)}k / ₦75k · Fuel ₦${s.fuel}`,
+  },
+  {
+    id: 'power',
+    shortLabel: '⚡ Stable Power',
+    title: '24/7 Power & Industry',
+    targetText: 'National Grid ≥ 7,500 MW',
+    checkMet: (s) => s.powerMw >= 7500,
+    progressText: (s) => `Grid ${s.powerMw.toLocaleString()} / 7,500 MW`,
+  },
+  {
+    id: 'naira',
+    shortLabel: '🛡️ Strong Naira',
+    title: 'Strong Naira & Citizen Peace',
+    targetText: 'Dollar ≤ ₦1,250/$ & Peace ≥ 70%',
+    checkMet: (s) => s.dollar <= 1250 && s.peace >= 70,
+    progressText: (s) => `₦${s.dollar}/$ · Peace ${s.peace}%`,
+  },
+];
+
+export function formatTenureQuarter(turn: number, termNumber: 1 | 2): string {
+  const clamped = Math.max(1, Math.min(16, turn));
+  const yearOffset = termNumber === 2 ? 4 : 0;
+  const year = yearOffset + Math.floor((clamped - 1) / 4) + 1;
+  const quarter = ((clamped - 1) % 4) + 1;
+  return `YEAR ${year} · Q${quarter}`;
+}
+
 export const TERM_ERAS: TermEra[] = [
-  { minTurn: 1, label: 'DAY 1 · SUBSIDY & FX SHOCK', subtitle: 'Fuel subsidy gone overnight; Naira floats.' },
-  { minTurn: 3, label: 'YEAR 1 · BAND-A & GRID COLLAPSES', subtitle: '₦225/kWh tariff hike meets 18-hour blackouts.' },
-  { minTurn: 5, label: 'YEAR 2 · COST-OF-LIVING PROTESTS', subtitle: '₦70k minimum wage vs ₦105k bag of rice.' },
-  { minTurn: 7, label: 'YEAR 3 · BUDGET PADDING & CABAL WARS', subtitle: 'Luxury SUVs, state allocations & Japa wave.' },
-  { minTurn: 9, label: 'ELECTION EVE · PALLIATIVES & IREV', subtitle: 'Exhausted voters weigh survival against hope.' },
+  { minTurn: 1, label: 'YEAR 1 · SUBSIDY & FX SHOCK', subtitle: 'Fuel subsidy gone overnight; Naira floats.' },
+  { minTurn: 5, label: 'YEAR 2 · BAND-A & GRID COLLAPSES', subtitle: '₦225/kWh tariff hike meets 18-hour blackouts.' },
+  { minTurn: 9, label: 'YEAR 3 · BUDGET PADDING & PROTESTS', subtitle: '₦70k minimum wage vs ₦105k bag of rice.' },
+  { minTurn: 13, label: 'YEAR 4 · ELECTION-YEAR HEAT', subtitle: 'Voters check your Day-1 Promise receipts.' },
 ];
 
 export function getCurrentEra(turn: number): TermEra {
