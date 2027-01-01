@@ -311,6 +311,7 @@ export default function App() {
   const [usedCallIds, setUsedCallIds] = useState<string[]>([]);
   const [usedAuditIds, setUsedAuditIds] = useState<number[]>([]);
   const [lastRollSummary, setLastRollSummary] = useState<string | null>(null);
+  const [hopTrailIds, setHopTrailIds] = useState<number[]>([]);
   const [headline, setHeadline] = useState('Sworn in at Eagle Square — tap ROLL to govern Nigeria.');
   const [citizenVoice, setCitizenVoice] = useState(
     'Your Family Group Chat: "Fuel is ₦1,050/L and rice is ₦98,000. Let’s see what you actually do as President."'
@@ -426,6 +427,7 @@ export default function App() {
     setUsedCallIds([]);
     setUsedAuditIds([]);
     setLastRollSummary(null);
+    setHopTrailIds([]);
     setHeadline(`${displayName} sworn in at Eagle Square — tap ROLL to govern Nigeria.`);
     setCitizenVoice(
       'Your Family Group Chat: "Fuel is ₦1,050/L and rice is ₦98,000. Let’s see if your policies actually reach our table."'
@@ -512,20 +514,28 @@ export default function App() {
     setDice([d1, d2]);
     setRollNonce((n) => n + 1);
     setLastRollSummary(null);
+    setHopTrailIds([]);
 
     // Wait for the 0.94s 3D tumble + bounce settle to finish
     setTimeout(() => {
       setDiceTumbling(false);
+      setLastRollSummary(
+        `Rolled ${d1} + ${d2} = ${steps}${isDoubles ? ' (DOUBLES!)' : ''} · Counting...`
+      );
 
       // Brief pause so player reads the landed dice before the token hops
       setTimeout(() => {
         let step = 0;
         let cur = tokenPos;
+        const trail: number[] = [];
 
         const hopTimer = setInterval(() => {
           step++;
           cur = (cur + 1) % BOARD_TILES.length;
+          trail.push(cur);
+          setHopTrailIds([...trail]);
           setTokenPos(cur);
+          setLastRollSummary(`STEP ${step} / ${steps} → ${BOARD_TILES[cur].shortName}`);
           playTokenHop(step);
 
           if (cur === 0 && step < steps) {
@@ -535,15 +545,18 @@ export default function App() {
 
           if (step >= steps) {
             clearInterval(hopTimer);
-            setRolling(false);
             const landed = BOARD_TILES[cur];
             setLastRollSummary(
               `Rolled ${d1} + ${d2} = ${steps}${isDoubles ? ' (DOUBLES!)' : ''} → ${landed.shortName}`
             );
-            resolveLanding(landed);
+            // 450ms landing beat so the player clearly sees where the token stopped before the modal opens
+            setTimeout(() => {
+              setRolling(false);
+              resolveLanding(landed);
+            }, 450);
           }
-        }, 135);
-      }, 160);
+        }, 185);
+      }, 220);
     }, 950);
   };
 
@@ -1536,6 +1549,7 @@ export default function App() {
             const { row, col } = getTileGridPos(tile.id);
             const isPresidentHere = tokenPos === tile.id;
             const isGodfatherHere = godfatherPos === tile.id;
+            const isTrailHere = hopTrailIds.includes(tile.id) && !isPresidentHere;
             const hasToken = isPresidentHere || isGodfatherHere;
             const status = sectorStatus[tile.id] ?? 'unclaimed';
             const revision = sectorHistory[tile.id]?.revision ?? 0;
@@ -1552,9 +1566,11 @@ export default function App() {
                 className={`monopoly-tile-paper relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[3px] border-[1px] text-left transition-all hover:z-10 hover:brightness-95 sm:rounded-[4px] sm:border-[1.5px] ${
                   isPresidentHere
                     ? 'z-20 border-[#B8924A] bg-[#FFFBEB] ring-2 ring-[#F59E0B] shadow-lg'
-                    : isCorner
-                      ? 'border-[#1C2C24] bg-[#E8F0E3]'
-                      : 'border-[#2B3D34]'
+                    : isTrailHere
+                      ? 'z-10 border-[#D99B26] ring-1 ring-[#F59E0B]/70 shadow-[inset_0_0_0_2px_rgba(245,158,11,0.35)]'
+                      : isCorner
+                        ? 'border-[#1C2C24] bg-[#E8F0E3]'
+                        : 'border-[#2B3D34]'
                 }`}
               >
                 {tile.type === 'sector' ? (
